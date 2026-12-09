@@ -5,8 +5,7 @@ import (
 	"testing"
 )
 
-// TestNameSortKey 验证排序规则：数字 -> 字母 -> 汉字，
-// 字母不区分大小写，汉字按拼音升序。
+// TestNameSortKey 验证排序规则：数字 -> 字母 -> 汉字，字母不分大小写，汉字按拼音。
 func TestNameSortKey(t *testing.T) {
 	input := []string{"苹果", "Golang", "阿里", "123", "banana", "3D", "香蕉", "Apple"}
 	want := []string{"123", "3D", "Apple", "banana", "Golang", "阿里", "苹果", "香蕉"}

@@ -25,11 +25,7 @@ const crumbs = computed(() => {
 // 终态的字符序列。
 const target = computed(() => flattenCrumbs(crumbs.value))
 
-/*
- * 屏幕上这些字符取自哪个序列，以及已显示到第几个。
- * 回退阶段 displayed 仍是旧序列，否则删到一半的字会突然换成新内容；
- * 删到公共前缀后才切到新序列，接着往下打。
- */
+// 屏幕字符所属序列及已显示数；回退阶段保持旧序列，删到公共前缀后才切新序列接着打。
 const displayed = ref([])
 const shown = ref(0)
 // 打字动画进行中（用于显示光标）。
@@ -37,11 +33,7 @@ const typing = ref(false)
 
 const visible = computed(() => displayed.value.slice(0, shown.value))
 
-/*
- * 把字符按 group 合并成一段段，模板按段渲染。
- * 不能逐字符包 span：那样每个字都成了独立的 inline 盒子，
- * 换行与 text-overflow 的表现都会变，而且 DOM 节点数没必要那么多。
- */
+// 按 group 把字符合并成段渲染；逐字符包 span 会改变换行与 text-overflow 表现，节点也太多。
 const segments = computed(() => {
   const result = []
   for (const item of visible.value) {
@@ -73,26 +65,17 @@ function settle() {
   typing.value = false
 }
 
-/**
- * 逐字回退到公共前缀，再逐字打出新内容。
- *
- * 每一步单独 setTimeout，延时按各阶段的字符数摊算，所以长文章名不会拖很久。
- * 动画中途再次切换路由时，从当前屏幕状态接着算，不用先播完上一段。
- */
+/** 逐字回退到公共前缀再逐字打出新内容，延时按字符数摊算，中途切路由时从当前屏幕状态接续。 */
 function animate(to) {
   stopTimer()
   typing.value = true
 
-  // 与屏幕上实际显示的内容比公共前缀（不是与上一个终态比），
-  // 这样连续快速切换时也不会把已经删掉的字当成还留着。
+  // 与屏幕上实际显示的内容比公共前缀，连续快速切换时才不会把已删的字当成还在。
   const keep = Math.min(commonPrefixLength(displayed.value, to), shown.value)
   const eraseStep = stepDelay(shown.value - keep, true)
   const typeStep = stepDelay(to.length - keep, false)
 
-  /*
-   * 必须显式记住处于哪个阶段：只用 `shown > keep` 判断会在打字打过 keep 之后
-   * 又满足回退条件，于是删一个打一个来回死循环。
-   */
+  // 必须显式记住阶段：只用 `shown > keep` 判断会在打过 keep 后又触发回退，删一个打一个死循环。
   let erasing = shown.value > keep
 
   function tick() {
@@ -103,8 +86,7 @@ function animate(to) {
       timer = window.setTimeout(tick, eraseStep)
       return
     }
-    // 已回退到公共前缀，换成新序列继续往下打。
-    // 前缀部分字符相同，切换不会闪；样式（当前页 ↔ 可点上级）在此一并生效。
+    // 已回退到公共前缀，换新序列继续打；前缀字符相同不会闪，样式变化在此一并生效。
     if (displayed.value !== to) displayed.value = to
     if (shown.value < to.length) {
       shown.value++
@@ -119,10 +101,7 @@ function animate(to) {
   tick()
 }
 
-/*
- * 盯扁平后的文本而非 crumbs 数组：computed 每次都返回新数组，而内容常常没变
- * （如总页数从 0 变 1，两次都不显示页码），盯数组会白跑一次删光重打。
- */
+// 盯扁平后的文本而非 crumbs：computed 每次返回新数组，盯数组会在内容没变时白白删光重打。
 const targetText = computed(() => target.value.map((c) => c.char).join(''))
 
 watch(targetText, () => {
@@ -166,8 +145,7 @@ function onSearchShortcut(e) {
   focusSearch()
 }
 
-// 以按钮中心作为新主题扩散的圆心。取按钮几何中心而非鼠标落点，
-// 键盘回车触发时 event 里没有有效坐标，也能从同一处扩散。
+// 以按钮几何中心（而非鼠标落点）作扩散圆心，键盘触发时也能从同一处扩散。
 function onThemeClick(e) {
   const r = e.currentTarget.getBoundingClientRect()
   toggleTheme({ x: r.left + r.width / 2, y: r.top + r.height / 2 })
@@ -318,11 +296,7 @@ onUnmounted(() => {
   overflow: hidden;
 }
 
-/*
- * 点击区撑满顶栏高度：行高直接取顶栏高度，文字落在行盒正中，
- * 而基线仍是文字基线，面包屑照旧与它基线对齐（不能改成 flex 居中，那样就没有文字基线了）。
- * 悬停只变色，不放大不加粗。
- */
+/* 行高取顶栏高度：点击区撑满且保留文字基线供面包屑对齐（不能改 flex 居中）；悬停只变色。 */
 .brand {
   flex: none;
   font-size: 1.35rem;
@@ -396,11 +370,7 @@ onUnmounted(() => {
   text-overflow: ellipsis;
 }
 
-/*
- * 可点击的上级：浅色常规字重，无下划线；当前页（末级）：深色加粗。
- * 靠颜色 + 字重两重区分，hover 时字号放大一号（约 1.1 倍）给出可点的即时反馈。
- * 放大用 transform: scale 而非改 font-size：后者会改变宽度，把后面的面包屑挤得左右晃。
- */
+/* 上级浅色常规、当前页深色加粗；hover 用 transform: scale 放大，改 font-size 会挤动后面的面包屑。 */
 a.crumb {
   color: var(--text-secondary);
   font-weight: 400;
@@ -420,11 +390,7 @@ a.crumb:hover {
   font-weight: 600;
 }
 
-/*
- * 打字光标：只在动画期间出现，不常驻闪烁（顶栏一直闪很烦）。
- * 用 ::after 而非独立元素，省掉一个随动画增删的节点。
- * 它是 .crumbs 的 flex item，靠容器的 align-items: center 居中。
- */
+/* 打字光标：仅动画期间出现，用 ::after 省掉增删节点，作为 .crumbs 的 flex item 居中。 */
 .crumbs.typing::after {
   content: '';
   flex: none;
@@ -467,10 +433,7 @@ a.crumb:hover {
   gap: 1.5rem;
 }
 
-/*
- * 可点击区域撑满顶栏整个高度；左右各向 gap 里伸出一半（padding 撑开、
- * 负 margin 抵回），相邻链接的点击区正好相接，视觉间距与布局都不变。
- */
+/* 点击区撑满顶栏高度，左右用 padding + 负 margin 伸进 gap，相邻点击区相接而布局不变。 */
 .nav-link {
   display: flex;
   align-items: center;
@@ -483,11 +446,7 @@ a.crumb:hover {
   transition: color 0.2s ease;
 }
 
-/*
- * 悬停反馈只作用于文字：字号放大一号（约 1.1 倍），背景不变。
- * 用 transform: scale 而不是改 font-size：后者会改变文字宽度与行高，
- * 把相邻链接挤得左右晃；scale 只影响绘制，不参与布局，且能平滑过渡。
- */
+/* 悬停只放大文字：用 transform: scale 而非 font-size，不参与布局，不会挤动相邻链接。 */
 .nav-text {
   display: inline-block; /* transform 对行内元素无效 */
   transition: transform 0.2s ease;
@@ -535,12 +494,7 @@ a.crumb:hover {
   align-items: center;
 }
 
-/*
- * 输入框绝对定位在图标左侧，浮在「文章 / 分类 / 标签」与主题按钮之上
- * （靠自身与顶栏同色的背景遮挡），
- * 不参与 flex 布局，因此展开时不会把导航链接往左顶。
- * 收起态宽度为 0 且透明，配合 transition 形成展开 / 收起动画。
- */
+/* 输入框绝对定位在图标左侧、浮在导航之上（同色背景遮挡），不参与布局；收起态宽 0 透明以做展开动画。 */
 .search-input {
   position: absolute;
   top: 50%;
@@ -648,19 +602,13 @@ a.crumb:hover {
     display: none;
   }
 
-  /*
-   * 窄屏导航 gap 收紧到 1rem、字号也更小，盖住「文章」多两个字只需 12rem；
-   * 320px 下这已是上限，再宽就会顶到站点名。
-   */
+  /* 窄屏收紧 gap 与字号，盖住导航只需 12rem，这已是 320px 下不顶到站点名的上限。 */
   .search.open .search-input {
     width: 12rem;
   }
 }
 
-/*
- * 超窄屏（如 320px）：全大写的站点名会与导航挤在一起，
- * 展开的搜索框也会盖到站点名，故站点名再收小、搜索框再收窄一点。
- */
+/* 超窄屏（如 320px）站点名会与导航、展开的搜索框挤在一起，故再缩小站点名、收窄搜索框。 */
 @media (max-width: 360px) {
   .brand {
     font-size: 1.05rem;

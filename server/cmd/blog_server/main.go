@@ -31,9 +31,7 @@ func main() {
 	}
 }
 
-// warnMissingContent 检查数据库中是否有搜索用的正文纯文本。
-// 旧版 article_converter 写的库没有这一列的数据，此时正文搜索恒为空且不报错，
-// 很难自查，故启动时给出提示。
+// warnMissingContent 在库中没有搜索用正文时打印警告：旧版 converter 写的库正文搜索恒为空且不报错，难以自查。
 func warnMissingContent() {
 	total, err := model.CountArticles()
 	if err != nil || total == 0 {

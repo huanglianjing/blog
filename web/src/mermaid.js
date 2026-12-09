@@ -1,6 +1,4 @@
-// mermaid 图表渲染：把正文里 goldmark 输出的 <pre><code class="language-mermaid">
-// 代码块换成渲染好的 svg。mermaid 体积较大（约 500KB gzip 后 150KB+），
-// 故用动态 import 按需加载——只有文章里真的出现 mermaid 代码块时才拉取这份 chunk。
+// mermaid 图表渲染：把 language-mermaid 代码块换成 svg；mermaid 体积大，只在出现时动态 import。
 import { theme } from './theme'
 
 let mermaidPromise = null
@@ -11,8 +9,7 @@ let generation = 0
 
 // 主题切换时新旧图表之间的颜色过渡时长，与 theme.js 的圆形扩散动画一致。
 const MORPH_MS = 500
-// 参与过渡的样式：线条（stroke）、填充（fill，含箭头 / 圆点等 marker）、
-// 渐变色标、foreignObject 里 html 标签的文字与背景色。
+// 参与过渡的样式：线条、填充（含 marker）、渐变色标、foreignObject 内文字与背景色。
 const MORPH_PROPS = ['fill', 'stroke', 'color', 'backgroundColor', 'stopColor', 'opacity']
 
 // 按当前主题拼出 mermaid 配置。
@@ -26,9 +23,7 @@ function configFor(dark) {
     theme: dark ? 'dark' : 'neutral',
     // 手绘风：节点带斜线纹理、边框与连线有抖动。
     look: 'handDrawn',
-    // 手绘抖动来自 roughjs 的随机数，默认值 0 表示每次渲染都换一个随机种子，
-    // 于是切换主题重绘后同一张图的笔触会变。给个非 0 定值使其稳定（取值本身无意义）。
-    // 注意该项在配置顶层，不在 themeVariables 里。
+    // 固定非 0 的手绘随机种子（值无意义），否则切主题重绘后笔触会变；注意它在配置顶层而非 themeVariables。
     handDrawnSeed: 1,
     themeVariables: {
       fontFamily: 'inherit',
@@ -36,8 +31,7 @@ function configFor(dark) {
   }
 }
 
-// 记录 svg 内每个元素当前的计算样式。若上一轮过渡还在进行，取到的是动画中途值，
-// 下一轮从这里接着变，连续快速切换也不会跳色。
+// 记录 svg 内各元素当前计算样式；过渡中途取到的是中间值，快速连续切换也不跳色。
 function snapshot(svg) {
   return [svg, ...svg.querySelectorAll('*')].map((el) => {
     const cs = getComputedStyle(el)
@@ -47,12 +41,7 @@ function snapshot(svg) {
   })
 }
 
-/**
- * 新 svg 已挂进 DOM 后，让每个元素从旧样式过渡到新样式。
- *
- * 同一份源码 + 固定的 handDrawnSeed，换主题前后 svg 结构与几何完全一致、只有配色不同，
- * 按文档顺序配对即可。结构对不上（mermaid 版本差异等）时放弃逐元素过渡，退化为整体淡入。
- */
+/** 新 svg 挂载后按文档顺序与旧元素配对逐个过渡样式（同源码 + 固定种子时结构一致），对不上则整体淡入。 */
 function morph(before, svg) {
   const els = [svg, ...svg.querySelectorAll('*')]
   if (els.length !== before.length || els.some((el, i) => el.tagName !== before[i].tag)) {
@@ -81,12 +70,7 @@ function loadMermaid() {
   return mermaidPromise
 }
 
-/**
- * 渲染 root 内所有 mermaid 代码块。
- *
- * 保留原始源码在 data-source 上，切换主题时可以用同一份源码重新渲染。
- * 渲染失败的块保持原样（退回代码块展示），只在控制台留一条警告。
- */
+/** 渲染 root 内所有 mermaid 代码块，源码存到 data-source 供切主题重绘，失败的块保持原样并警告。 */
 export async function renderMermaid(root) {
   if (!root) return
   const gen = ++generation

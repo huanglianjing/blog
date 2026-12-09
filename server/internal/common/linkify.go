@@ -12,9 +12,7 @@ import (
 	"github.com/yuin/goldmark/util"
 )
 
-// bareURLPattern 匹配裸链接。字符集与 goldmark linkify 扩展内置的
-// urlRegexp / wwwURLRegxp 保持一致，区别只有一处：合并成一条正则
-// （副作用是 www. 开头的地址也支持端口号了，属于放宽而非收紧）。
+// bareURLPattern 匹配裸链接，字符集同 goldmark linkify 的 urlRegexp / wwwURLRegxp，只是合并成一条（www. 地址因此也支持端口）。
 const bareURLPattern = `(?:https?://|ftp://|www\.)` +
 	`[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-z]+(?::\d+)?` +
 	`(?:[/#?][-a-zA-Z0-9@:%_+.~#$!?&/=\(\);,'">\^{}\[\]` + "`" + `]*)?`
@@ -26,14 +24,10 @@ var (
 	anchoredURLRegexp = regexp.MustCompile(`^(?:` + bareURLPattern + `)`)
 )
 
-// urlPrefixRejectChars 是那些出现在 URL 之前，就说明这段文本只是更长 token
-// 的一部分（而非一个独立链接）的 ASCII 标点，如 `foo=https://a.com` 中的 `=`。
-// 字母数字另行判断。
+// urlPrefixRejectChars 是出现在 URL 前即说明它属于更长 token 的 ASCII 标点（如 `foo=https://a.com` 的 `=`），字母数字另行判断。
 const urlPrefixRejectChars = `-._~:/@%+=#?&`
 
-// linkifySkipKinds 是不做裸链接识别的节点：代码、已有链接、原始 HTML。
-// 遍历时整棵子树跳过，所以行内代码与围栏代码块（含 mermaid）里的 URL
-// 会保持纯文本，显式 markdown 链接的 label 里也不会再嵌一层 a 标签。
+// linkifySkipKinds 是整棵子树都不做裸链接识别的节点：代码（含 mermaid）、已有链接、原始 HTML。
 var linkifySkipKinds = map[ast.NodeKind]bool{
 	ast.KindCodeSpan:        true,
 	ast.KindLink:            true,
@@ -69,8 +63,7 @@ func newBareLinkTransformer() parser.ASTTransformer {
 func (t *bareLinkTransformer) Transform(doc *ast.Document, reader text.Reader, _ parser.Context) {
 	source := reader.Source()
 
-	// 先收集再改写：ast.Walk 靠 NextSibling 推进，边遍历边把节点
-	// 从父节点上摘下来会让它的兄弟指针被清空，遍历就此中断。
+	// 先收集再改写：ast.Walk 靠 NextSibling 推进，边遍历边摘节点会让遍历中断。
 	var runs []textRun
 	_ = ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
 		if !entering {
@@ -88,16 +81,10 @@ func (t *bareLinkTransformer) Transform(doc *ast.Document, reader text.Reader, _
 	}
 }
 
-// textRun 是同一父节点下一串在源文里首尾相接的文本节点，当成一整段来匹配 URL。
-//
-// 必须合并，因为 markdown 的行内语法会把文本切碎：URL 里带 _ 时
-// （真实例子 ?version=1.3&_preview=1），emphasis 的分隔符处理会在 _ 处
-// 断开文本节点，单看头一个节点只能匹配到 ...&，生成的 href 就是错的。
+// textRun 是同一父节点下源文首尾相接的一串文本节点，需合并匹配：URL 里的 _ 会被 emphasis 处理切碎文本节点。
 type textRun []*ast.Text
 
-// collectTextRuns 把 parent 的直接子节点按「连续的文本节点」切成若干段。
-// 相邻文本节点只有源区间首尾相接、且前一段不以换行结尾才算同一段；
-// 中间隔了换行或别的行内节点就必须断开，否则会把不相干的文字拼进 URL。
+// collectTextRuns 把 parent 的子节点切成若干 textRun，只有源区间相接且不跨换行的相邻文本节点才合并。
 func collectTextRuns(parent ast.Node) []textRun {
 	var runs []textRun
 	var cur textRun
@@ -128,8 +115,7 @@ func collectTextRuns(parent ast.Node) []textRun {
 	return runs
 }
 
-// linkifyTextRun 把 run 中的裸链接换成 AutoLink 节点：
-// 命中时用「文本 / 链接 / 文本 …」若干节点原地替换掉整个 run，未命中则不动。
+// linkifyTextRun 把 run 中的裸链接换成 AutoLink，命中时用「文本 / 链接 / 文本 …」节点原地替换整个 run。
 func linkifyTextRun(run textRun, source []byte) {
 	first, last := run[0], run[len(run)-1]
 	parent := first.Parent()
@@ -138,8 +124,7 @@ func linkifyTextRun(run textRun, source []byte) {
 	}
 
 	lo, hi := first.Segment.Start, last.Segment.Stop
-	// 用 source 切片而不是 Segment.Value()：后者会在头部补 Padding 个空格、
-	// 尾部按 ForceNewline 补换行，匹配到的下标就对不上源文位置了。
+	// 用 source 切片而非 Segment.Value()：后者会补 Padding 空格与换行，下标就对不上源文了。
 	value := source[lo:hi]
 
 	var replacements []ast.Node
@@ -153,10 +138,7 @@ func linkifyTextRun(run textRun, source []byte) {
 		if stop <= start {
 			continue
 		}
-		// URL 一直顶到这段文本的末尾、而源文里它其实还没结束时，说明真正的
-		// 地址被行内语法切断在这里了（URL 中成对的 _ 或 * 被解析成了
-		// emphasis，那部分已经是独立节点，拼不回来）。这时宁可整段留作纯文本，
-		// 也不要生成一个指向错误地址的链接。
+		// URL 顶到文本末尾而源文里还没结束，说明被 emphasis 切断了：宁可留作纯文本，也不生成错误链接。
 		if stop == len(value) && urlExtendsBeyond(source, lo+start, hi) {
 			continue
 		}
@@ -174,8 +156,7 @@ func linkifyTextRun(run textRun, source []byte) {
 	if cursor < len(value) {
 		replacements = append(replacements, runTextNode(run, cursor, len(value)))
 	} else if last.SoftLineBreak() || last.HardLineBreak() || last.Segment.ForceNewline {
-		// URL 顶到末尾时没有尾段文本可以承载换行标记，补一个空文本节点，
-		// 否则原本的软换行会丢，下一行会被直接接到 URL 后面。
+		// URL 顶到末尾时补一个空文本节点承载换行标记，否则软换行会丢、下一行接到 URL 后面。
 		replacements = append(replacements, runTextNode(run, len(value), len(value)))
 	}
 
@@ -187,9 +168,7 @@ func linkifyTextRun(run textRun, source []byte) {
 	}
 }
 
-// runTextNode 从 run 中切出 [from, to) 这段（下标相对 run 的整段文本）构造文本节点。
-// Padding 是整段文本前的缩进空格，只有首段该带；ForceNewline 与换行标记表示
-// 「本节点以换行结尾」，只有末段该带。
+// runTextNode 用 run 中 [from, to) 段构造文本节点，Padding 只给首段，换行标记只给末段。
 func runTextNode(run textRun, from, to int) *ast.Text {
 	first, last := run[0], run[len(run)-1]
 	total := last.Segment.Stop - first.Segment.Start
@@ -221,16 +200,13 @@ func autoLinkNode(url []byte, start, stop int) *ast.AutoLink {
 	return link
 }
 
-// urlExtendsBeyond 判断源文 start 处的 URL 是否越过了 hi。
-// 越过说明 hi 并非 URL 的真正结尾，而是被行内语法切断的位置。
+// urlExtendsBeyond 判断源文 start 处的 URL 是否越过 hi（越过说明 URL 在 hi 处被行内语法切断）。
 func urlExtendsBeyond(source []byte, start, hi int) bool {
 	m := anchoredURLRegexp.FindIndex(source[start:])
 	return m != nil && start+m[1] > hi
 }
 
-// hasURLBoundaryBefore 判断 s 中 i 处的 URL 左侧是否是一个合法的起始边界。
-// 前一个字节属于多字节 UTF-8（>= 0x80，即中文、全角标点等）时一律放行 ——
-// 这正是 goldmark 内置 linkify 覆盖不到、本文件要补上的场景。
+// hasURLBoundaryBefore 判断 s[i] 左侧是否为合法的 URL 起始边界，前一字节 >= 0x80（中文、全角标点）一律放行。
 func hasURLBoundaryBefore(s []byte, i int) bool {
 	if i == 0 {
 		return true
@@ -245,9 +221,7 @@ func hasURLBoundaryBefore(s []byte, i int) bool {
 	return strings.IndexByte(urlPrefixRejectChars, c) < 0
 }
 
-// trimURLTrailing 剥掉 url 尾部不该算进链接的字符，返回剩下的长度。
-// 规则照搬 goldmark linkify 扩展 Parse 方法的尾部处理，
-// 免得同一篇文章里两套 linkify 对尾随标点的处理不一致。
+// trimURLTrailing 剥掉 url 尾部不算链接的字符并返回剩余长度，规则照搬 goldmark linkify 以保持一致。
 func trimURLTrailing(url []byte) int {
 	stop := len(url)
 	if stop == 0 {

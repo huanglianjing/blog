@@ -27,8 +27,7 @@ type ArticleListResult struct {
 	TotalPages int             `json:"total_pages"`
 }
 
-// List 按页返回文章记录（page 从 0 开始，每页 PageSize 条），
-// 并填充分类名与标签等关联字段，同时返回总页数。
+// List 按页返回文章（page 从 0 开始，每页 PageSize 条）并填充关联字段，同时返回总页数。
 func (s *ArticleService) List(page int) (*ArticleListResult, error) {
 	if page < 0 {
 		page = 0
@@ -55,8 +54,7 @@ type ArticleRecentResult struct {
 	List []model.Article `json:"list"`
 }
 
-// Recent 返回最近的 RecentSize 篇文章（日期倒序），文章字段与列表接口一致。
-// 首页用它展示最近文章，不需要分页信息。
+// Recent 返回最近 RecentSize 篇文章（日期倒序），供首页展示，不分页。
 func (s *ArticleService) Recent() (*ArticleRecentResult, error) {
 	articles, err := model.ListArticles(0, RecentSize)
 	if err != nil {

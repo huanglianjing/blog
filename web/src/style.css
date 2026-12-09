@@ -1,8 +1,4 @@
-/*
- * 主题配色：light 为默认，dark 通过 <html data-theme="dark"> 覆盖。
- * 变量按用途命名（不按颜色值），各组件样式只引用变量，不再写颜色字面量。
- * data-theme 由 index.html 的内联脚本在首屏渲染前写入，避免深色下闪白。
- */
+/* 主题配色：变量按用途命名，light 默认，dark 由 index.html 内联脚本在首屏前写入 <html data-theme="dark"> 覆盖。 */
 :root {
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
     Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -21,10 +17,7 @@
 
   --text: #333333;
   --text-strong: #000000;
-  /*
-   * 顶栏站点名常态 / 悬停色。亮色下若沿用 --text（#333）→ 黑，深灰到黑几乎看不出变化，
-   * 故常态调浅一些，让悬停变深足够明显（暗色下 --text → 白本身就够明显）。
-   */
+  /* 顶栏站点名常态 / 悬停色：亮色常态比 --text 浅一些，悬停变深才明显。 */
   --brand-text: #666666;
   --brand-text-hover: #000000;
   /* 目录当前章节等需要强调、但不到 --text-strong 那么重的文字 */
@@ -118,11 +111,7 @@
   --shadow: rgba(0, 0, 0, 0.5);
 }
 
-/*
- * 切换主题的降级动画（浏览器不支持 View Transition 或用户要求减弱动效时）：
- * 整页颜色渐变。只在切换的瞬间由 theme.js 挂上这个 class（250ms 后移除），
- * 不做成常驻规则，否则会给所有元素的 hover 意外加上过渡。
- */
+/* 主题切换降级动画（整页颜色渐变），只在切换瞬间由 theme.js 挂上，常驻会给所有 hover 加上过渡。 */
 html.theme-switching * {
   transition:
     background-color 0.2s ease,
@@ -130,11 +119,7 @@ html.theme-switching * {
     color 0.2s ease !important;
 }
 
-/*
- * 主题切换的圆形扩散：新主题以按钮为圆心铺开覆盖旧主题。
- * 圆形本身由 theme.js 用 Web Animations API 给 ::view-transition-new(root) 加 clip-path，
- * 这里只负责关掉浏览器默认的交叉淡入淡出——否则圆形边缘会被淡出效果冲淡。
- */
+/* 主题切换的圆形扩散由 theme.js 加 clip-path，这里关掉默认交叉淡入淡出，以免冲淡圆形边缘。 */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
@@ -142,12 +127,7 @@ html.theme-switching * {
   mix-blend-mode: normal;
 }
 
-/*
- * 必须关掉 group 的默认动画：它会给快照插值 width / height / transform，
- * 而 clip-path 的坐标是相对快照盒子的——一旦盒子被 transform 挪动或缩放，
- * 圆心就跟着偏移（高分屏 / 大视口下两张快照尺寸易不一致，偏移尤其明显，
- * 表现为圆心跑到顶栏中间偏左而不是按钮处）。
- */
+/* 关掉 group 默认动画：它会插值快照尺寸 / transform，让基于快照盒子的 clip-path 圆心偏离按钮。 */
 ::view-transition-group(root) {
   animation: none;
 }
@@ -179,6 +159,9 @@ html.theme-expanding * {
  * 可用宽度一致，居中的顶栏不会左右跳动。
  */
 html {
+  /* 关闭移动端文字自动放大（否则长代码块会被放大），用 100% 而非 none 以免禁用桌面端手动缩放。 */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   /* 兜底：防止个别内容意外撑宽导致整页可横向拖动 */
   overflow-x: hidden;
   scrollbar-gutter: stable;

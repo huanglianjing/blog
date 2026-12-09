@@ -26,8 +26,7 @@ import (
 	"github.com/huanglianjing/blog/server/internal/model"
 )
 
-// metaCategory 是一个分类（源目录下的一级子目录）及其登记的文章。
-// 分类名取子目录名，文章列表来自该子目录下的 meta.yaml。
+// metaCategory 是一个分类（名称即源目录下的一级子目录名）及其 meta.yaml 登记的文章。
 type metaCategory struct {
 	Category string
 	Files    []metaFile
@@ -169,8 +168,7 @@ func run(srcDir, outDir, dbPath, sitemapPath, baseURL string) error {
 		log.Printf("生成 sitemap: %s", sitemapPath)
 	}
 
-	// 7. 汇总两类 meta 与 md 文件的不一致，方便一次性修正。
-	// 这部分是给人看的报告，用 fmt 直接输出，不带 log 的时间前缀。
+	// 7. 汇总 meta 与 md 文件的不一致：这是给人看的报告，用 fmt 输出，不带 log 时间前缀。
 	if len(missing) > 0 {
 		fmt.Printf("meta.yaml 有登记但找不到 md 文件（%d 篇，已跳过）:\n", len(missing))
 		for _, p := range missing {
@@ -189,9 +187,7 @@ func run(srcDir, outDir, dbPath, sitemapPath, baseURL string) error {
 	return nil
 }
 
-// listMarkdownTitles 返回一个分类目录下所有 md 文件的标题（去掉 .md 后缀）。
-// 忽略隐藏文件（如 macOS 的 ._xxx.md），否则会被误报成「未登记的文章」。
-// 标题同样做不可见字符清洗，才能与 meta.yaml 中的标题对齐比较。
+// listMarkdownTitles 返回分类目录下所有 md 文件的标题（去后缀并清洗不可见字符），忽略隐藏文件以免误报未登记。
 func listMarkdownTitles(dir string) ([]string, error) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -272,9 +268,7 @@ func cleanStaleHTML(outDir string, keep map[string]bool) (int, error) {
 	return removed, nil
 }
 
-// loadMeta 扫描源目录下的一级子目录，每个子目录即一个分类，
-// 文章列表来自该子目录下的 meta.yaml（文件不存在的目录跳过并打日志）。
-// 分类按目录名升序返回，保证多次运行结果一致。
+// loadMeta 扫描源目录的一级子目录作为分类（无 meta.yaml 的跳过并打日志），按目录名升序返回以保证结果稳定。
 func loadMeta(srcDir string) ([]metaCategory, error) {
 	entries, err := os.ReadDir(srcDir)
 	if err != nil {
@@ -305,8 +299,7 @@ func loadMeta(srcDir string) ([]metaCategory, error) {
 	return metas, nil
 }
 
-// loadCategoryMeta 读取并解析一个分类目录下的 meta.yaml，内容为文章元信息数组。
-// 文件不存在时返回的错误满足 os.IsNotExist，交由调用方决定是否跳过。
+// loadCategoryMeta 解析分类目录下的 meta.yaml（文章元信息数组），文件不存在时返回的错误满足 os.IsNotExist。
 func loadCategoryMeta(path string) ([]metaFile, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -371,8 +364,7 @@ func (b *builder) tagID(name string) int64 {
 	return id
 }
 
-// addArticle 记录一篇文章及其标签关联。
-// path 是 html 文件的绝对路径，content 是供搜索用的正文纯文本。
+// addArticle 记录一篇文章及其标签关联，path 为 html 绝对路径，content 为搜索用的正文纯文本。
 func (b *builder) addArticle(mf metaFile, categoryID int64, path, content string) {
 	b.nextArticle++
 	articleID := b.nextArticle

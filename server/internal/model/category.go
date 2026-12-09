@@ -50,8 +50,7 @@ func GetCategoryByName(name string) (*Category, error) {
 	return &category, nil
 }
 
-// ListCategoriesWithCount 关联 article 表统计各分类的文章数，按文章数降序返回。
-// 没有文章的分类不会出现在结果中。
+// ListCategoriesWithCount 统计各分类的文章数并按其降序返回，没有文章的分类不出现。
 func ListCategoriesWithCount() ([]CategoryCount, error) {
 	result := make([]CategoryCount, 0)
 	err := DB.Model(&Article{}).
@@ -66,8 +65,7 @@ func ListCategoriesWithCount() ([]CategoryCount, error) {
 	return result, nil
 }
 
-// SearchCategoriesWithCount 按分类名子串匹配返回分类及其文章数，
-// 排序与分类概览一致（文章数降序）。没有文章的分类不会出现在结果中。
+// SearchCategoriesWithCount 按分类名子串匹配返回分类及文章数（文章数降序），没有文章的分类不出现。
 func SearchCategoriesWithCount(keyword string) ([]CategoryCount, error) {
 	result := make([]CategoryCount, 0)
 	err := DB.Model(&Article{}).

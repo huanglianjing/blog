@@ -12,8 +12,7 @@ import (
 // DB 是全局的 GORM 数据库句柄，由 InitDB 初始化。
 var DB *gorm.DB
 
-// InitDB 打开（不存在则创建）dsn 指向的 SQLite 数据库，
-// 通过 AutoMigrate 建好各表结构，赋值给全局 DB。
+// InitDB 打开（不存在则创建）dsn 指向的 SQLite 库，AutoMigrate 建表后赋给全局 DB。
 func InitDB(dsn string) error {
 	if dir := filepath.Dir(dsn); dir != "." {
 		if err := os.MkdirAll(dir, 0755); err != nil {

@@ -19,8 +19,7 @@ func NewArticleController() *ArticleController {
 	return &ArticleController{svc: service.NewArticleService()}
 }
 
-// List 处理 GET /article/list，按页返回文章列表。
-// 查询参数 page 从 0 开始，缺省或非法时按 0 处理。
+// List 处理 GET /article/list，按页返回文章列表（page 从 0 开始，缺省或非法按 0）。
 func (c *ArticleController) List(ctx *gin.Context) {
 	page, err := strconv.Atoi(ctx.DefaultQuery("page", "0"))
 	if err != nil || page < 0 {
@@ -45,8 +44,7 @@ func (c *ArticleController) Recent(ctx *gin.Context) {
 	common.OK(ctx, result)
 }
 
-// Detail 处理 GET /article/detail，按标题返回文章详情。
-// 查询参数 title 为文章标题。
+// Detail 处理 GET /article/detail，按标题 title 返回文章详情。
 func (c *ArticleController) Detail(ctx *gin.Context) {
 	title := ctx.Query("title")
 	if title == "" {

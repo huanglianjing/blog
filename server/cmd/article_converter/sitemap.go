@@ -11,11 +11,7 @@ import (
 	"github.com/huanglianjing/blog/server/internal/model"
 )
 
-// writeSitemap 依据本次转换收集到的分类、标签、文章，生成 sitemap.xml 写入 path。
-// baseURL 为站点根地址，来自配置文件的 site.base_url。
-// 收录的是前端 SPA 真实存在的路由：首页、文章 / 分类 / 标签三个列表页，
-// 以及每篇文章、每个分类、每个标签的详情页；
-// 列表页的翻页只改组件内部状态、不改 URL，搜索页也无固定内容，故都不收录。
+// writeSitemap 生成 sitemap.xml 写入 path，收录首页、三个列表页与各文章 / 分类 / 标签详情页（翻页不改 URL、搜索页无固定内容，均不收录）。
 func writeSitemap(path, baseURL string, b *builder) error {
 	content, err := common.BuildSitemap(baseURL, sitemapEntries(b))
 	if err != nil {
@@ -33,8 +29,7 @@ func writeSitemap(path, baseURL string, b *builder) error {
 	return nil
 }
 
-// sitemapEntries 组装 sitemap 的全部 URL，顺序固定以保证多次运行结果一致：
-// 首页与三个列表页 -> 文章（日期倒序，与列表页一致）-> 分类 -> 标签（均按名称排序）。
+// sitemapEntries 按固定顺序组装 URL：首页与列表页 -> 文章（日期倒序）-> 分类 -> 标签（按名称排序）。
 func sitemapEntries(b *builder) []common.SitemapEntry {
 	// 文章按日期倒序，与前端列表页顺序一致。
 	articles := make([]model.Article, len(b.articles))
@@ -118,9 +113,7 @@ func sortedByName[T any](items []T, name func(T) string) []T {
 	return sorted
 }
 
-// sitemapDate 把 meta 中的 "YYYY-MM-DD HH:MM:SS" 截成 sitemap 的 lastmod
-// 所需的 YYYY-MM-DD；格式不符（长度不足或含非法字符）时返回空串，
-// 该条 URL 就不带 lastmod，而不是写入一个无效日期。
+// sitemapDate 把 "YYYY-MM-DD HH:MM:SS" 截成 lastmod 用的 YYYY-MM-DD，格式不符时返回空串（该条不带 lastmod）。
 func sitemapDate(date string) string {
 	if len(date) < 10 {
 		return ""

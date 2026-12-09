@@ -23,8 +23,7 @@ func NewSearchController() *SearchController {
 // maxKeywordRunes 是关键词的最大字符数，超出部分截断。
 const maxKeywordRunes = 100
 
-// Overview 处理 GET /search/overview，返回分类 / 标签 / 标题 / 正文四类的命中概览。
-// 查询参数 keyword 为搜索关键词。
+// Overview 处理 GET /search/overview，返回 keyword 在分类 / 标签 / 标题 / 正文四类的命中概览。
 func (c *SearchController) Overview(ctx *gin.Context) {
 	keyword, ok := queryKeyword(ctx)
 	if !ok {
@@ -39,9 +38,7 @@ func (c *SearchController) Overview(ctx *gin.Context) {
 	common.OK(ctx, result)
 }
 
-// List 处理 GET /search/list，返回某一大类的完整命中结果。
-// 查询参数 keyword 为关键词，type 为大类；分类 / 标签一次返回全部，
-// 标题 / 正文按 page 分页（从 0 开始）。
+// List 处理 GET /search/list，返回 keyword 在 type 类的完整结果：分类 / 标签一次全返回，标题 / 正文按 page 分页。
 func (c *SearchController) List(ctx *gin.Context) {
 	keyword, ok := queryKeyword(ctx)
 	if !ok {

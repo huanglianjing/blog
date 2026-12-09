@@ -29,8 +29,7 @@ func (c *CategoryController) Overview(ctx *gin.Context) {
 	common.OK(ctx, result)
 }
 
-// List 处理 GET /category/list，按分类名分页返回文章列表。
-// 查询参数 name 为分类名称，page 从 0 开始，缺省或非法时按 0 处理。
+// List 处理 GET /category/list，按分类名 name 分页返回文章（page 从 0 开始，缺省或非法按 0）。
 func (c *CategoryController) List(ctx *gin.Context) {
 	name := ctx.Query("name")
 	if name == "" {

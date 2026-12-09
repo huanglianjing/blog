@@ -2,9 +2,7 @@ package model
 
 import "gorm.io/gorm"
 
-// SyncBlogData 全量重建博客数据：在一个事务内先清空各表，
-// 再写入传入的数据，从而清理掉配置中已不存在的旧数据。
-// 传入的各切片需自行分配好 id（含关联表的 article_id / tag_id）。
+// SyncBlogData 在一个事务内清空各表再写入传入数据（全量重建），各切片的 id（含关联表）需调用方分配好。
 func SyncBlogData(categories []Category, tags []Tag, articles []Article, relations []ArticleTag) error {
 	return DB.Transaction(func(tx *gorm.DB) error {
 		// 清空旧数据（顺序：先删关联表，再删主表）。

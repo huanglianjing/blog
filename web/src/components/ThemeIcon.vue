@@ -70,8 +70,7 @@ const cut = computed(() => {
   return { x: 12 + d, y: 12 - d }
 })
 
-// 主圆与切口圆的交点，即月牙的两个尖角。描边被 mask / clip 截断处是直角，
-// 在交点补一个描边宽度的实心圆点，模拟原图标 stroke-linejoin="round" 的圆角。
+// 主圆与切口圆的交点（月牙两尖角），补描边宽的实心圆点模拟 stroke-linejoin="round" 的圆角。
 const tips = computed(() => {
   const R = radius.value
   const dx = cut.value.x - 12

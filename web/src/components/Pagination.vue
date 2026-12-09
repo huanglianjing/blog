@@ -10,10 +10,7 @@ const props = defineProps({
 
 const emit = defineEmits(['change'])
 
-// 生成要展示的页码序列（1 开始），中间用 '...' 表示缩略。
-// 规则：必定包含第一页、最后一页、当前页及其前后页；
-// 相邻两个展示页码之间缺少的页数 >= 2 时用一个缩略代替，
-// 恰好缺 1 页时把该页补上（连起来）。
+// 生成页码序列（从 1 开始）：必含首末页、当前页及其前后页，间隔 >= 2 页用 '...' 缩略，恰缺 1 页则补上。
 const items = computed(() => {
   const total = props.totalPages
   const cur = props.page + 1 // 转成 1 开始便于展示

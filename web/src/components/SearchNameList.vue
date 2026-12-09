@@ -1,8 +1,7 @@
 <script setup>
 import HighlightText from './HighlightText.vue'
 
-// 分类与标签的命中结果结构一致（name + count），共用一套 chip 展示，
-// 只有跳转路径前缀不同。
+// 分类与标签命中结果结构相同（name + count），共用一套 chip，只有跳转路径前缀不同。
 defineProps({
   items: { type: Array, required: true },
   keyword: { type: String, default: '' },

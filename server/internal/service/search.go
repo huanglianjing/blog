@@ -30,8 +30,7 @@ const (
 // OverviewSize 是概览接口每个大类返回的最大记录数。
 const OverviewSize = 5
 
-// SearchGroup 是概览中一个大类的结果：List 最多 OverviewSize 条，
-// Total 是该类命中总数，前端据此判断是否展示「更多」入口。
+// SearchGroup 是概览中一个大类的结果：List 最多 OverviewSize 条，Total 为命中总数（前端据此决定是否显示「更多」）。
 type SearchGroup[T any] struct {
 	List  []T   `json:"list"`
 	Total int64 `json:"total"`
@@ -99,8 +98,7 @@ func (s *SearchService) Overview(keyword string) (*SearchOverviewResult, error) 
 	}, nil
 }
 
-// NameList 返回分类或标签类的全部命中结果，不分页。
-// typ 只接受 SearchTypeCategory / SearchTypeTag。
+// NameList 返回分类或标签类（typ 为 SearchTypeCategory / SearchTypeTag）的全部命中结果，不分页。
 func (s *SearchService) NameList(keyword, typ string) (*SearchNameListResult, error) {
 	var list []NameCount
 	var err error
@@ -115,8 +113,7 @@ func (s *SearchService) NameList(keyword, typ string) (*SearchNameListResult, er
 	return &SearchNameListResult{List: list}, nil
 }
 
-// ArticleList 按页返回标题或正文类的命中文章，每页 PageSize 条。
-// typ 只接受 SearchTypeTitle / SearchTypeContent。
+// ArticleList 按页返回标题或正文类（typ 为 SearchTypeTitle / SearchTypeContent）的命中文章。
 func (s *SearchService) ArticleList(keyword, typ string, page int) (*ArticleListResult, error) {
 	if page < 0 {
 		page = 0
@@ -204,15 +201,13 @@ const (
 	snippetTotal  = 120
 )
 
-// snippet 从正文中截取首次命中关键词处的上下文片段，截断处补省略号。
-// 未命中或正文为空时返回空串。与 SQLite 的 LIKE 一致地忽略大小写。
+// snippet 截取正文首次命中关键词处的上下文（忽略大小写，截断处补省略号），未命中返回空串。
 func snippet(content, keyword string) string {
 	if content == "" || keyword == "" {
 		return ""
 	}
 
-	// strings.ToLower 逐个 rune 转换，字符数不变，
-	// 故小写副本中的 rune 下标可直接用于原文。
+	// strings.ToLower 逐 rune 转换、字符数不变，小写副本的 rune 下标可直接用于原文。
 	lower := strings.ToLower(content)
 	byteIndex := strings.Index(lower, strings.ToLower(keyword))
 	if byteIndex < 0 {

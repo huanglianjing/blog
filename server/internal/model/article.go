@@ -16,13 +16,10 @@ type Article struct {
 	Path       string `json:"path"  gorm:"column:path;type:text;not null;default:''"`
 	CategoryID int64  `json:"category_id" gorm:"column:category_id;type:bigint;not null;default:0;index"`
 
-	// Content 是正文纯文本，仅供搜索匹配与片段截取，不返回给前端。
-	// 由 article_converter 写入。该列体积大，不需要正文的查询应 Omit("content")。
-	// 不建索引：子串 LIKE 用不上索引。
+	// Content 是搜索用正文纯文本（由 article_converter 写入，不返回前端、不建索引），不需要正文的查询应 Omit("content")。
 	Content string `json:"-" gorm:"column:content;type:text;not null;default:''"`
 
-	// 以下字段不是 article 表的列（gorm:"-"），
-	// 而是查询时从 category / tag 表关联读取后填充。
+	// 以下字段不是表的列（gorm:"-"），查询时从 category / tag 表关联填充。
 	CategoryName string   `json:"category_name" gorm:"-"`
 	Tags         []string `json:"tags"          gorm:"-"`
 	Summary      string   `json:"summary"       gorm:"-"`     // 正文纯文本开头预览
@@ -34,8 +31,7 @@ func (Article) TableName() string {
 	return "article"
 }
 
-// ListArticles 按日期倒序分页查询 article 表，offset 起始偏移，limit 条数。
-// 只查 article 单表，CategoryName / Tags 等关联字段由 service 层填充。
+// ListArticles 按日期倒序分页查询 article 单表，关联字段由 service 层填充。
 func ListArticles(offset, limit int) ([]Article, error) {
 	articles := make([]Article, 0)
 	if err := DB.Omit("content").Order("date DESC, id DESC").Offset(offset).Limit(limit).Find(&articles).Error; err != nil {
@@ -107,9 +103,7 @@ func CountArticlesByTitle(keyword string) (int64, error) {
 	return count, nil
 }
 
-// SearchArticlesByContent 按正文子串匹配分页查询文章，日期倒序。
-// 排除标题已命中的文章，避免与标题类结果重复；
-// 不 Omit content，service 层需要正文来截取命中片段。
+// SearchArticlesByContent 按正文子串分页查询文章（日期倒序，排除标题已命中的），不 Omit content 供截取片段。
 func SearchArticlesByContent(keyword string, offset, limit int) ([]Article, error) {
 	articles := make([]Article, 0)
 	pattern := common.LikePattern(keyword)
@@ -134,8 +128,7 @@ func CountArticlesByContent(keyword string) (int64, error) {
 	return count, nil
 }
 
-// CountArticlesWithContent 返回正文纯文本非空的文章数，
-// 用于服务启动时检查数据库是否已由新版 article_converter 写入正文。
+// CountArticlesWithContent 返回正文纯文本非空的文章数，供启动时检查库是否由新版 converter 写入。
 func CountArticlesWithContent() (int64, error) {
 	var count int64
 	if err := DB.Model(&Article{}).Where("content != ''").Count(&count).Error; err != nil {

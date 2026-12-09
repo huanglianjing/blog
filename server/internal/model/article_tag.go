@@ -24,8 +24,7 @@ func ListArticleTagsByArticleIDs(articleIDs []int64) ([]ArticleTag, error) {
 	return relations, nil
 }
 
-// ListArticlesByTag 按标签 id 分页查询文章，日期倒序。
-// 通过 article_tag 关联表连接 article 表。
+// ListArticlesByTag 经 article_tag 关联表按标签 id 分页查询文章，日期倒序。
 func ListArticlesByTag(tagID int64, offset, limit int) ([]Article, error) {
 	articles := make([]Article, 0)
 	err := DB.Model(&Article{}).Omit("content").

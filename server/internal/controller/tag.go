@@ -29,8 +29,7 @@ func (c *TagController) Overview(ctx *gin.Context) {
 	common.OK(ctx, result)
 }
 
-// List 处理 GET /tag/list，按标签名分页返回文章列表。
-// 查询参数 name 为标签名称，page 从 0 开始，缺省或非法时按 0 处理。
+// List 处理 GET /tag/list，按标签名 name 分页返回文章（page 从 0 开始，缺省或非法按 0）。
 func (c *TagController) List(ctx *gin.Context) {
 	name := ctx.Query("name")
 	if name == "" {

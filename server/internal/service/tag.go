@@ -22,8 +22,7 @@ type TagOverviewResult struct {
 	List []model.TagCount `json:"list"`
 }
 
-// Overview 返回所有标签及其文章数，按标签名排序：
-// 数字 -> 字母 -> 汉字，字母不区分大小写，汉字按拼音升序。
+// Overview 返回所有标签及文章数，按名称排序（数字 -> 字母 -> 汉字，字母不分大小写，汉字按拼音）。
 func (s *TagService) Overview() (*TagOverviewResult, error) {
 	list, err := model.ListTagsWithCount()
 	if err != nil {
@@ -39,8 +38,7 @@ func (s *TagService) Overview() (*TagOverviewResult, error) {
 	return &TagOverviewResult{List: list}, nil
 }
 
-// List 按标签名分页返回文章列表，日期倒序，每页 PageSize 条。
-// 标签不存在时返回 (nil, nil)。
+// List 按标签名分页返回文章（日期倒序，每页 PageSize 条），标签不存在时返回 (nil, nil)。
 func (s *TagService) List(name string, page int) (*ArticleListResult, error) {
 	if page < 0 {
 		page = 0

@@ -28,8 +28,7 @@ func (s *CategoryService) Overview() (*CategoryOverviewResult, error) {
 	return &CategoryOverviewResult{List: list}, nil
 }
 
-// List 按分类名分页返回文章列表，日期倒序，每页 PageSize 条。
-// 分类不存在时返回 (nil, nil)。
+// List 按分类名分页返回文章（日期倒序，每页 PageSize 条），分类不存在时返回 (nil, nil)。
 func (s *CategoryService) List(name string, page int) (*ArticleListResult, error) {
 	if page < 0 {
 		page = 0

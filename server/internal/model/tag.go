@@ -50,8 +50,7 @@ func GetTagByName(name string) (*Tag, error) {
 	return &tag, nil
 }
 
-// ListTagsWithCount 关联 article_tag 表统计各标签的文章数。
-// 没有文章的标签不会出现在结果中。排序由 service 层按名称规则处理。
+// ListTagsWithCount 统计各标签的文章数（没有文章的不出现），排序由 service 层处理。
 func ListTagsWithCount() ([]TagCount, error) {
 	result := make([]TagCount, 0)
 	err := DB.Model(&Tag{}).
@@ -65,8 +64,7 @@ func ListTagsWithCount() ([]TagCount, error) {
 	return result, nil
 }
 
-// SearchTagsWithCount 按标签名子串匹配返回标签及其文章数。
-// 没有文章的标签不会出现在结果中。排序由 service 层按名称规则处理。
+// SearchTagsWithCount 按标签名子串匹配返回标签及文章数（没有文章的不出现），排序由 service 层处理。
 func SearchTagsWithCount(keyword string) ([]TagCount, error) {
 	result := make([]TagCount, 0)
 	err := DB.Model(&Tag{}).

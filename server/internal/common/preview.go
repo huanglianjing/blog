@@ -29,8 +29,7 @@ var previewSkipTags = map[string]bool{
 	"blockquote": true,
 }
 
-// 提取搜索用全文时跳过的元素：只排除非文字内容，
-// 标题、代码块、表格、引用中的文字都应可被搜索到。
+// 提取搜索用全文时只跳过非文字元素，标题、代码块、表格、引用中的文字都要能搜到。
 var plainTextSkipTags = map[string]bool{
 	"svg":    true,
 	"video":  true,
@@ -40,8 +39,7 @@ var plainTextSkipTags = map[string]bool{
 	"style":  true,
 }
 
-// HTMLToPreview 从 html 正文中提取纯文本预览，
-// 跳过图片、表格、代码块等非文字内容，最多返回 maxRunes 个字符。
+// HTMLToPreview 从 html 正文提取纯文本预览（跳过图片、表格、代码块等），最多 maxRunes 个字符。
 func HTMLToPreview(source []byte, maxRunes int) string {
 	return htmlToText(source, previewSkipTags, maxRunes)
 }
@@ -51,8 +49,7 @@ func HTMLToPlainText(source []byte) string {
 	return htmlToText(source, plainTextSkipTags, 0)
 }
 
-// htmlToText 遍历 html 提取纯文本，跳过 skip 中的元素，
-// 归一化空白后按字符数截断；maxRunes <= 0 表示不限长度。
+// htmlToText 提取 html 纯文本（跳过 skip 中的元素），归一化空白后截断，maxRunes <= 0 表示不限长。
 func htmlToText(source []byte, skip map[string]bool, maxRunes int) string {
 	doc, err := html.Parse(strings.NewReader(string(source)))
 	if err != nil {
@@ -73,9 +70,7 @@ func htmlToText(source []byte, skip map[string]bool, maxRunes int) string {
 	return text
 }
 
-// collectText 深度遍历 DOM，把文本节点写入 b，
-// 遇到 skip 中的元素则整棵子树略过。
-// maxRunes > 0 时累计长度达到上限即停止，<= 0 表示不限长度。
+// collectText 深度遍历 DOM 把文本写入 b，跳过 skip 元素的子树，maxRunes > 0 时达到上限即停。
 func collectText(n *html.Node, b *strings.Builder, skip map[string]bool, maxRunes int) {
 	if maxRunes > 0 && b.Len() >= maxRunes*4 { // 按 utf-8 最坏情况粗略限制，避免拼过长字符串
 		return

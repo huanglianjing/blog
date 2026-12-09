@@ -5,8 +5,7 @@ import (
 	"testing"
 )
 
-// TestLinkifyBareURL 验证裸链接识别：内置 linkify 覆盖的场景要保持不变，
-// 它漏掉的中文紧贴、全角标点场景要补上，代码与已有链接内不得改动。
+// TestLinkifyBareURL 验证裸链接识别：内置场景不变，中文紧贴与全角标点补上，代码与已有链接内不动。
 func TestLinkifyBareURL(t *testing.T) {
 	cases := []struct {
 		name string
@@ -73,8 +72,7 @@ func TestLinkifyBareURL(t *testing.T) {
 			want: `见<a href="https://example.com/a" target="_blank" rel="noopener noreferrer">https://example.com/a</a>,然后`,
 		},
 
-		// URL 里带 _ 时 emphasis 的分隔符处理会把文本节点切碎，
-		// 必须跨节点拼回完整地址，否则 href 会截断在 _ 之前
+		// URL 里的 _ 会把文本节点切碎，必须跨节点拼回完整地址
 		{
 			name: "URL 含未配对的下划线",
 			src:  "返回码：https://a.example.com/x?version=1.3&_preview=1",
@@ -88,9 +86,7 @@ func TestLinkifyBareURL(t *testing.T) {
 		},
 		// 不该识别的场景
 		{
-			// URL 里的下划线成对配上了，那几段已经是 emphasis 节点、拼不回来。
-			// 这时有意放弃识别：截断的 href 会指向错误地址，纯文本至少还是对的。
-			// 想要链接就用 []() 显式写，或在 URL 前留个半角空格。
+			// 下划线成对时已被解析成 emphasis，有意放弃识别：截断的 href 会指向错误地址
 			name: "下划线配对成 emphasis 时放弃",
 			src:  "见https://a.example.com/x?a=_1_&b=_2_",
 			want: `见https://a.example.com/x?a=<em>1</em>&amp;b=<em>2</em>`,
@@ -159,8 +155,7 @@ func TestLinkifySkipCodeBlock(t *testing.T) {
 	}
 }
 
-// TestLinkifyKeepsSoftLineBreak 验证 URL 顶到行尾时软换行不丢，
-// 否则下一行会被直接接到 URL 后面。
+// TestLinkifyKeepsSoftLineBreak 验证 URL 顶到行尾时软换行不丢。
 func TestLinkifyKeepsSoftLineBreak(t *testing.T) {
 	src := "见https://example.com\n下一行"
 	got, err := MarkdownToHTML([]byte(src))
@@ -172,8 +167,7 @@ func TestLinkifyKeepsSoftLineBreak(t *testing.T) {
 	}
 }
 
-// TestLinkifyInListItem 验证列表项内（Segment 带 Padding）的裸链接
-// 识别后缩进不错位、文字不丢。
+// TestLinkifyInListItem 验证列表项内（Segment 带 Padding）的裸链接识别后缩进与文字不错乱。
 func TestLinkifyInListItem(t *testing.T) {
 	src := "- 参考https://example.com/a 说明\n- 第二项\n"
 	got, err := MarkdownToHTML([]byte(src))
@@ -213,8 +207,7 @@ func TestLinkifyEmailUnaffected(t *testing.T) {
 	}
 }
 
-// TestLinkifyRawHTMLUnaffected 验证文章内联的原始 HTML 不被改写
-// （WithUnsafe 开着，属性里的 URL 不能被当成文本 linkify）。
+// TestLinkifyRawHTMLUnaffected 验证内联原始 HTML 属性里的 URL 不会被 linkify。
 func TestLinkifyRawHTMLUnaffected(t *testing.T) {
 	src := `<div data-src="https://example.com/x">内容</div>`
 	got, err := MarkdownToHTML([]byte(src))

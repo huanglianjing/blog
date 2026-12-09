@@ -6,9 +6,7 @@ const props = defineProps({
   keyword: { type: String, default: '' },
 })
 
-// 把文本按关键词切成若干段，命中段标记 hit，由模板渲染成 <mark>。
-// 用 indexOf 循环而非正则，免去正则元字符转义；
-// 大小写不敏感，与后端 SQLite 的 LIKE 行为保持一致。
+// 按关键词把文本切段（命中段标 hit），用 indexOf 免去正则转义，大小写不敏感以与 SQLite LIKE 一致。
 const segments = computed(() => {
   const text = props.text || ''
   const keyword = props.keyword || ''

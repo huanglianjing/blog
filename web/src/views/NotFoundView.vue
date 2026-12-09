@@ -19,8 +19,7 @@ const candidates = [
   ...Object.keys(imgLoaders).map((path) => ({ type: 'img', load: imgLoaders[path] })),
 ]
 
-// 选中的图片：{ type: 'svg', content } 或 { type: 'img', src }；
-// 加载中为 null，没有图片或加载失败时退回原来的 404 大字。
+// 选中的图片：{ type: 'svg', content } 或 { type: 'img', src }，加载中为 null，无图或失败时退回 404 大字。
 const picked = ref(null)
 const fallback = ref(candidates.length === 0)
 

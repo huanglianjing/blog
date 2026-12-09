@@ -11,9 +11,7 @@ const sitemapXMLNS = "http://www.sitemaps.org/schemas/sitemap/0.9"
 
 // SitemapEntry 是 sitemap 中的一条 URL。
 type SitemapEntry struct {
-	// Segments 是站点内路径的各段原始文本（不含斜杠），
-	// 如 []string{"article", "GORM：Go ORM框架"}；空切片表示站点首页。
-	// 生成时逐段做百分号编码，规则与前端 encodeURIComponent 一致。
+	// Segments 是路径各段的原始文本（如 {"article", "GORM：Go ORM框架"}），空切片表示首页，生成时逐段编码。
 	Segments []string
 
 	// LastMod 是最后修改日期（YYYY-MM-DD），为空则该条不输出 lastmod。
@@ -33,9 +31,7 @@ type sitemapURLNode struct {
 	LastMod string `xml:"lastmod,omitempty"`
 }
 
-// BuildSitemap 按 sitemap 协议 0.9 生成 sitemap.xml 的完整内容。
-// baseURL 为站点根地址（如 https://huanglianjing.com，末尾斜杠会被去掉），
-// 各条 URL 由 baseURL 与编码后的路径拼成。XML 转义由 encoding/xml 负责。
+// BuildSitemap 按 sitemap 协议 0.9 生成完整内容，URL 由 baseURL（去掉末尾斜杠）与编码后的路径拼成。
 func BuildSitemap(baseURL string, entries []SitemapEntry) ([]byte, error) {
 	base := strings.TrimRight(strings.TrimSpace(baseURL), "/")
 	if base == "" {
@@ -63,10 +59,7 @@ func BuildSitemap(baseURL string, entries []SitemapEntry) ([]byte, error) {
 	return []byte(b.String()), nil
 }
 
-// EncodeURIComponent 对字符串做百分号编码，规则与浏览器 encodeURIComponent
-// 完全一致：只保留 A-Za-z0-9 与 -_.!~*'() ，其余字节按 UTF-8 逐字节转成 %XX。
-// 不能用 url.PathEscape 代替：它会保留 $&+,:;=@ 等字符，
-// 与前端 router-link 生成的路径不一致，会让同一页面出现两种 URL 写法。
+// EncodeURIComponent 与浏览器 encodeURIComponent 一致地百分号编码；不能换成 url.PathEscape，它保留 $&+,:;=@，会与前端路径不一致。
 func EncodeURIComponent(s string) string {
 	const upperhex = "0123456789ABCDEF"
 	var b strings.Builder

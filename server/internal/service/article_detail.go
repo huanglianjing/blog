@@ -16,8 +16,7 @@ type ArticleDetailResult struct {
 	Content      string   `json:"content"`       // 正文 html
 }
 
-// Detail 按标题返回文章详情：元信息 + 从 path 读取的 html 正文。
-// 文章不存在时返回 (nil, nil)。
+// Detail 按标题返回文章元信息与从 path 读取的 html 正文，文章不存在时返回 (nil, nil)。
 func (s *ArticleService) Detail(title string) (*ArticleDetailResult, error) {
 	article, err := model.GetArticleByTitle(title)
 	if err != nil {
@@ -58,8 +57,7 @@ func (s *ArticleService) Detail(title string) (*ArticleDetailResult, error) {
 	}, nil
 }
 
-// dateOnly 从 "2026-05-05 19:23:46" 这样的日期时间中取出年月日 "2026-05-05"。
-// 长度不足时原样返回。
+// dateOnly 从 "2026-05-05 19:23:46" 中取出 "2026-05-05"，长度不足时原样返回。
 func dateOnly(date string) string {
 	if len(date) >= 10 {
 		return date[:10]

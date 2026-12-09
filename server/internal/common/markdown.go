@@ -14,9 +14,7 @@ import (
 	"github.com/yuin/goldmark/util"
 )
 
-// newMarkdown 构造一个带常用扩展的 goldmark 实例。
-// 只负责生成结构化 HTML（GFM 表格/删除线/任务列表、脚注、标题锚点），
-// 代码高亮与 mermaid 图表等外观交由前端 JS + CSS 处理。
+// newMarkdown 构造带 GFM、脚注、标题锚点等扩展的 goldmark 实例，代码高亮与 mermaid 交由前端处理。
 func newMarkdown() goldmark.Markdown {
 	return goldmark.New(
 		goldmark.WithExtensions(
@@ -38,12 +36,9 @@ func newMarkdown() goldmark.Markdown {
 	)
 }
 
-// attributeRenderer 只接管需要补属性的节点（img 懒加载、外链 target / rel）：
-// 先给节点补上属性，再交回 goldmark 默认的渲染逻辑，避免自行拼接标签导致
-// alt / title 转义、Unsafe / XHTML 等行为与默认实现不一致。
+// attributeRenderer 给 img / 外链补属性后交回 goldmark 默认渲染，避免自行拼标签导致转义等行为不一致。
 type attributeRenderer struct {
-	// 内嵌默认 renderer，使其 SetOption 方法被提升上来，
-	// goldmark 才能把 WithUnsafe / WithXHTML 等选项同步给它。
+	// 内嵌默认 renderer 以提升其 SetOption，goldmark 才能把 WithUnsafe 等选项同步给它。
 	*html.Renderer
 	// 默认 renderer 中各节点原本的渲染函数，补完属性后回落到它
 	inner map[ast.NodeKind]renderer.NodeRendererFunc
@@ -94,9 +89,7 @@ func (r *attributeRenderer) renderAutoLink(
 	return r.inner[ast.KindAutoLink](w, source, node, entering)
 }
 
-// externalLinkPrefixes 判定外链的前缀。站内跳转在文章里写成相对路径或 #锚点，
-// 不会命中；本站的绝对地址会被当成外链，但另开标签页也无妨，
-// 故这里不为了比对 site.base_url 而引入配置依赖。
+// externalLinkPrefixes 判定外链的前缀；本站绝对地址也会算外链，另开标签页无妨，故不引入 base_url 比对。
 var externalLinkPrefixes = [][]byte{
 	[]byte("http://"),
 	[]byte("https://"),
@@ -104,9 +97,7 @@ var externalLinkPrefixes = [][]byte{
 	[]byte("//"),
 }
 
-// markExternalLink 给指向站外的链接补上 target / rel，
-// 避免点击后当前标签页直接跳走、丢掉文章的目录与滚动位置。
-// target / rel 均在 html.LinkAttributeFilter 白名单内，会被渲染出来。
+// markExternalLink 给站外链接补 target / rel（均在 LinkAttributeFilter 白名单内），避免当前标签页被跳走。
 func markExternalLink(node ast.Node, dest []byte) {
 	if !isExternalURL(dest) {
 		return
@@ -144,8 +135,7 @@ func MarkdownToHTML(source []byte) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-// MarkdownFileToHTMLFile 读取 srcPath 的 markdown 文件，转换后写入 dstPath，
-// 并返回转换出的 html 内容，供调用方复用（如提取搜索用的正文纯文本）。
+// MarkdownFileToHTMLFile 把 srcPath 的 markdown 转成 html 写入 dstPath，并返回 html 内容供调用方复用。
 func MarkdownFileToHTMLFile(srcPath, dstPath string) ([]byte, error) {
 	source, err := os.ReadFile(srcPath)
 	if err != nil {
