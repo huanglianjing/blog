@@ -123,17 +123,20 @@ nginx -s reload
 # 文章部署
 
 ```bash
-# 1. 将文章打包至 article.tar.gz
+# 1. 去到 article 仓库的父级目录，这里的 article 仓库和本仓库平级
+cd ..
+
+# 2. 将文章打包至 article.tar.gz
 rm -f article.tar.gz
 tar --exclude=article/.git -zcf article.tar.gz article
 
-# 2. 将 article.tar.gz 传到服务器上
+# 3. 将 article.tar.gz 传到服务器上
 
-# 3. 将 article.tar.gz 解压
+# 4. 将 article.tar.gz 解压
 rm -rf article/
 tar --warning=no-unknown-keyword -zxf article.tar.gz
 
-# 4. 将 markdown 转为 html，写入数据库，同时更新 sitemap.xml
+# 5. 将 markdown 转为 html，写入数据库，同时更新 sitemap.xml
 ./blog/article_converter -src article -db data/db/blog.db -out data/article_html -sitemap data/sitemap.xml -c blog/config/config.yaml
 
 ```
