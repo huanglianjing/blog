@@ -23,6 +23,15 @@ async function fetchCategories() {
   }
 }
 
+// 后端日期形如 "2026-10-26 22:19:19"，卡片上只展示日期部分。
+function dateOnly(date) {
+  return date.slice(0, 10)
+}
+
+function categoryPath(name) {
+  return `/category/${encodeURIComponent(name)}`
+}
+
 onMounted(fetchCategories)
 </script>
 
@@ -33,14 +42,24 @@ onMounted(fetchCategories)
       <p v-else-if="error" class="hint error">{{ error }}</p>
       <p v-else-if="categories.length === 0" class="hint">暂无分类</p>
 
-      <ul v-else class="category-list">
-        <li v-for="c in categories" :key="c.name" class="category-item">
-          <RouterLink
-            class="category-link"
-            :to="`/category/${encodeURIComponent(c.name)}`"
-          >
-            {{ c.name }}<span class="count">({{ c.count }})</span>
-          </RouterLink>
+      <ul v-else class="category-grid">
+        <li v-for="c in categories" :key="c.name" class="category-card">
+          <div class="card-head">
+            <!-- 分类名链接用 ::after 铺满整张卡片，使点击卡片任意空白处都进入该分类；文章链接层级更高，点它进入文章。 -->
+            <RouterLink class="card-name" :to="categoryPath(c.name)">{{ c.name }}</RouterLink>
+            <span class="card-count">{{ c.count }} 篇</span>
+          </div>
+          <p v-if="c.latest_date" class="card-meta">最近更新 {{ dateOnly(c.latest_date) }}</p>
+
+          <ul class="recent-list">
+            <li v-for="a in c.recent" :key="a.title" class="recent-item">
+              <RouterLink
+                class="recent-link"
+                :to="`/article/${encodeURIComponent(a.title)}`"
+                :title="a.title"
+              >{{ a.title }}</RouterLink>
+            </li>
+          </ul>
         </li>
       </ul>
     </div>
@@ -70,31 +89,115 @@ onMounted(fetchCategories)
   color: var(--error);
 }
 
-.category-list {
+.category-grid {
   list-style: none;
   margin: 0;
   padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 1rem;
 }
 
-.category-item {
-  padding: 0.9rem 0.25rem;
-  border-bottom: 1px solid var(--border);
+.category-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 1rem 1.1rem;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease,
+    border-color 0.25s ease;
 }
 
-.category-link {
-  font-size: 1.05rem;
-  color: var(--text);
+.category-card:hover {
+  transform: scale(1.03);
+  border-color: var(--border-hover);
+  box-shadow: 0 6px 18px var(--shadow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .category-card {
+    transition: border-color 0.25s ease;
+  }
+
+  .category-card:hover {
+    transform: none;
+  }
+}
+
+.card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  /* 固定行高，避免中英文分类名字体度量不同导致同一行卡片的分隔线高低不齐。 */
+  line-height: 1.4;
+}
+
+.card-name {
+  min-width: 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--text-title);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition: color 0.2s ease;
+}
+
+.card-name::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.category-card:hover .card-name {
+  color: var(--text-strong);
+}
+
+.card-count {
+  flex-shrink: 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.card-meta {
+  margin: 0.25rem 0 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.recent-list {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0.6rem 0 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.recent-item {
+  /* 标题过长时单行省略，完整标题见 title 提示。 */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.9rem;
+  line-height: 1.8;
+  color: var(--text-secondary);
+}
+
+.recent-link {
+  /* 叠在分类名的铺满链接之上，点击标题进入文章而不是分类。 */
+  position: relative;
+  z-index: 1;
+  color: inherit;
   text-decoration: none;
   transition: color 0.2s ease;
 }
 
-.category-link:hover {
+.recent-link:hover {
   color: var(--text-strong);
-}
-
-.count {
-  margin-left: 0.35rem;
-  color: var(--text-muted);
-  font-size: 0.9rem;
 }
 </style>

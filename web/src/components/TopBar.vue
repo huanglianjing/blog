@@ -314,11 +314,12 @@ onUnmounted(() => {
 }
 
 /*
- * 已在首页时不呈现为可点：指针保持箭头、文字不可选中。
+ * 已在首页时不呈现为可点：直接用悬停色常亮、指针保持箭头、文字不可选中。
  * 不用 pointer-events: none：那样鼠标事件会落到下层，反而能从这里拖选文字，
  * 也没法把链接拖到新标签页。点击本身无需拦截——导航到当前路由时 vue-router 什么也不做。
  */
 .brand.router-link-exact-active {
+  color: var(--brand-text-hover);
   cursor: default;
   user-select: none;
 }

@@ -19,7 +19,7 @@ func NewCategoryController() *CategoryController {
 	return &CategoryController{svc: service.NewCategoryService()}
 }
 
-// Overview 处理 GET /category/overview，返回各分类及其文章数（按文章数降序）。
+// Overview 处理 GET /category/overview，返回各分类及其文章数（按文章数降序）、最近更新日期与最近几篇文章。
 func (c *CategoryController) Overview(ctx *gin.Context) {
 	result, err := c.svc.Overview()
 	if err != nil {

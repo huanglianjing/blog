@@ -14,16 +14,48 @@ func NewCategoryService() *CategoryService {
 	return &CategoryService{articleSvc: NewArticleService()}
 }
 
-// CategoryOverviewResult 是分类概览接口的返回结构。
-type CategoryOverviewResult struct {
-	List []model.CategoryCount `json:"list"`
+// CategoryRecentSize 是分类概览中每个分类附带的最近文章篇数。
+const CategoryRecentSize = 3
+
+// CategoryOverviewItem 是分类概览中的一个分类：文章数、最近更新日期与最近几篇文章。
+type CategoryOverviewItem struct {
+	Name       string                        `json:"name"`
+	Count      int64                         `json:"count"`
+	LatestDate string                        `json:"latest_date"`
+	Recent     []model.CategoryRecentArticle `json:"recent"`
 }
 
-// Overview 返回所有分类及其文章数，按文章数降序排列。
+// CategoryOverviewResult 是分类概览接口的返回结构。
+type CategoryOverviewResult struct {
+	List []CategoryOverviewItem `json:"list"`
+}
+
+// Overview 返回所有分类及其文章数（按文章数降序），每个分类附带最近 CategoryRecentSize 篇文章。
 func (s *CategoryService) Overview() (*CategoryOverviewResult, error) {
-	list, err := model.ListCategoriesWithCount()
+	counts, err := model.ListCategoriesWithCount()
 	if err != nil {
 		return nil, err
+	}
+	recents, err := model.ListRecentArticlesPerCategory(CategoryRecentSize)
+	if err != nil {
+		return nil, err
+	}
+
+	byName := make(map[string][]model.CategoryRecentArticle, len(counts))
+	for _, r := range recents {
+		byName[r.CategoryName] = append(byName[r.CategoryName], r)
+	}
+
+	list := make([]CategoryOverviewItem, 0, len(counts))
+	for _, c := range counts {
+		item := CategoryOverviewItem{Name: c.Name, Count: c.Count, Recent: byName[c.Name]}
+		if item.Recent == nil {
+			item.Recent = make([]model.CategoryRecentArticle, 0)
+		} else {
+			// recent 已按日期倒序，第一篇即该分类最近更新日期。
+			item.LatestDate = item.Recent[0].Date
+		}
+		list = append(list, item)
 	}
 	return &CategoryOverviewResult{List: list}, nil
 }

@@ -80,3 +80,30 @@ func SearchCategoriesWithCount(keyword string) ([]CategoryCount, error) {
 	}
 	return result, nil
 }
+
+// CategoryRecentArticle 是分类概览里每个分类下的一篇最近文章，只含展示需要的字段。
+type CategoryRecentArticle struct {
+	CategoryName string `json:"-"`
+	Title        string `json:"title"`
+	Date         string `json:"date"`
+}
+
+// ListRecentArticlesPerCategory 返回每个分类下日期最新的至多 limit 篇文章，
+// 结果按分类名、再按日期倒序排列。用窗口函数一次查完，避免按分类逐个查询。
+func ListRecentArticlesPerCategory(limit int) ([]CategoryRecentArticle, error) {
+	result := make([]CategoryRecentArticle, 0)
+	err := DB.Raw(`
+		SELECT category_name, title, date FROM (
+			SELECT category.name AS category_name, article.title AS title, article.date AS date,
+				ROW_NUMBER() OVER (
+					PARTITION BY article.category_id ORDER BY article.date DESC, article.id DESC
+				) AS rn
+			FROM article JOIN category ON category.id = article.category_id
+		) WHERE rn <= ?
+		ORDER BY category_name, rn`, limit).
+		Scan(&result).Error
+	if err != nil {
+		return nil, err
+	}
+	return result, nil
+}
