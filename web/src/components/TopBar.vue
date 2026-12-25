@@ -382,7 +382,7 @@ a.crumb {
 }
 
 a.crumb:hover {
-  color: var(--text-strong);
+  color: var(--accent);
   transform: scale(1.1);
 }
 
@@ -454,7 +454,7 @@ a.crumb:hover {
 }
 
 .nav-link:hover {
-  color: var(--text-strong);
+  color: var(--accent);
 }
 
 .nav-link:hover .nav-text {
@@ -462,7 +462,7 @@ a.crumb:hover {
 }
 
 .nav-link.router-link-active {
-  color: var(--text-strong);
+  color: var(--accent);
   font-weight: 600;
 }
 
@@ -486,7 +486,7 @@ a.crumb:hover {
 }
 
 .theme-btn:hover {
-  color: var(--text-strong);
+  color: var(--accent);
 }
 
 .search {
@@ -529,7 +529,7 @@ a.crumb:hover {
 }
 
 .search-input:focus {
-  border-color: var(--border-hover);
+  border-color: var(--accent);
 }
 
 .search-btn {
@@ -544,7 +544,7 @@ a.crumb:hover {
 }
 
 .search-btn:hover {
-  color: var(--text-strong);
+  color: var(--accent);
 }
 
 /* 收起时悬停一秒后显示提示；移开鼠标或展开搜索框时立即隐藏。 */

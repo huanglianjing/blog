@@ -351,8 +351,8 @@ watch(theme, () => renderMermaid(bodyRef.value))
 }
 
 .back-top:hover {
-  color: var(--text-strong);
-  border-color: var(--border-hover);
+  color: var(--accent);
+  border-color: var(--accent);
 }
 
 .fade-enter-active,
@@ -422,17 +422,19 @@ watch(theme, () => renderMermaid(bodyRef.value))
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  transition: color 0.2s ease, border-color 0.2s ease;
 }
 
 .toc-item a:hover {
-  color: var(--text-strong);
-  border-left-color: var(--text-secondary);
+  color: var(--accent);
+  border-left-color: var(--border-hover);
 }
 
+/* 当前章节：文字与左侧竖线都常亮主题色 */
 .toc-item a.active {
-  color: var(--text-emphasis);
+  color: var(--accent);
   font-weight: 600;
-  border-left-color: var(--text);
+  border-left-color: var(--accent);
 }
 
 /* 按标题级别缩进 */
@@ -488,6 +490,7 @@ watch(theme, () => renderMermaid(bodyRef.value))
   padding: 0.1rem 0.5rem;
   border-radius: 3px;
   text-decoration: none;
+  transition: background 0.2s ease;
 }
 
 .category:hover {
@@ -500,10 +503,12 @@ watch(theme, () => renderMermaid(bodyRef.value))
   padding: 0.1rem 0.5rem;
   border-radius: 3px;
   text-decoration: none;
+  transition: color 0.2s ease, background 0.2s ease;
 }
 
 .tag:hover {
-  background: var(--bg-chip-hover);
+  color: var(--accent);
+  background: var(--accent-soft);
 }
 
 /* 正文样式：v-html 内容不受 scoped 约束，用 :deep() 命中 */

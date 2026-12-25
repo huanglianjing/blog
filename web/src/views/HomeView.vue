@@ -96,6 +96,6 @@ onMounted(fetchRecent)
 }
 
 .more:hover {
-  color: var(--text-strong);
+  color: var(--accent);
 }
 </style>

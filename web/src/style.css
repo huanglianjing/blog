@@ -5,22 +5,32 @@
   /* 随主题切换，使表单控件 / 滚动条配色跟随明暗 */
   color-scheme: light;
 
-  --bg: #ffffff;
+  --bg: #faf9f6;
   --bg-code: #f6f8fa;
   /* 行内代码：比代码块底色更深一档，配一圈描边，在正文里更醒目 */
   --bg-inline-code: #eff1f3;
   --border-inline-code: #d5dbe1;
   --bg-table-header: #f5f5f5;
   --bg-chip: #f0f0f0;
-  --bg-chip-hover: #e4e4e4;
   --bg-elevated: #ffffff;
+
+  /*
+   * 主题色（陶土橙）：链接、按钮等可交互元素的悬停 / 当前态。
+   * --accent-soft 是主题色的浅底（标签悬停底色），--accent-text 是压在主题色实底上的文字。
+   * 下面的 --brand-text-hover、--link、--category-*、--btn-active-* 都引用它们，
+   * 深色模式只需覆盖这四个变量即可整体跟随。
+   */
+  --accent: #b8501a;
+  --accent-hover: #8f3d12;
+  --accent-soft: #f6e7dc;
+  --accent-text: #ffffff;
 
   --text: #333333;
   --text-strong: #000000;
-  /* 顶栏站点名常态 / 悬停色：亮色常态比 --text 浅一些，悬停变深才明显。 */
+  /* 顶栏站点名常态 / 悬停色：常态比 --text 浅一些，悬停变主题色。 */
   --brand-text: #666666;
-  --brand-text-hover: #000000;
-  /* 目录当前章节等需要强调、但不到 --text-strong 那么重的文字 */
+  --brand-text-hover: var(--accent);
+  /* 面包屑当前页等需要强调、但不到 --text-strong 那么重的文字 */
   --text-emphasis: #111111;
   --text-title: #222222;
   --text-secondary: #666666;
@@ -38,18 +48,18 @@
   --border-hover: #999999;
 
   /* 正文链接（含自动识别出的裸链接） */
-  --link: #0969da;
-  --link-hover: #0550ae;
+  --link: var(--accent);
+  --link-hover: var(--accent-hover);
 
   --error: #c0392b;
   --mark-bg: #fff3b0;
 
-  --category-bg: #666666;
-  --category-bg-hover: #444444;
-  --category-text: #ffffff;
+  --category-bg: var(--accent);
+  --category-bg-hover: var(--accent-hover);
+  --category-text: var(--accent-text);
 
-  --btn-active-bg: #333333;
-  --btn-active-text: #ffffff;
+  --btn-active-bg: var(--accent);
+  --btn-active-text: var(--accent-text);
 
   --gutter-text: #b0b6be;
   --gutter-border: #e2e5e9;
@@ -63,19 +73,23 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  --bg: #25292f;
+  --bg: #1f2329;
   --bg-code: #1c2025;
   --bg-inline-code: #353b44;
   --border-inline-code: #4d5560;
   --bg-table-header: #313740;
   --bg-chip: #313740;
-  --bg-chip-hover: #3b424c;
   --bg-elevated: #2c3138;
+
+  /* 深底上主题色要提亮，悬停再亮一档；实底上的文字用深色才看得清 */
+  --accent: #e8834a;
+  --accent-hover: #f4a173;
+  --accent-soft: #3d2c22;
+  --accent-text: #1f2329;
 
   --text: #d5dae0;
   --text-strong: #ffffff;
   --brand-text: #d5dae0;
-  --brand-text-hover: #ffffff;
   --text-emphasis: #f0f3f6;
   --text-title: #e6eaef;
   --text-secondary: #9aa4b0;
@@ -89,18 +103,8 @@
   --border-strong: #434b55;
   --border-hover: #5c6673;
 
-  --link: #4493f8;
-  --link-hover: #6cb6ff;
-
   --error: #ff7b72;
   --mark-bg: #5c4d00;
-
-  --category-bg: #454f5b;
-  --category-bg-hover: #525d6a;
-  --category-text: #e6eaef;
-
-  --btn-active-bg: #d5dae0;
-  --btn-active-text: #25292f;
 
   --gutter-text: #6e7781;
   --gutter-border: #333941;

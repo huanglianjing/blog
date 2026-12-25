@@ -119,7 +119,7 @@ watch([keyword, type], () => fetchList(0), { immediate: true })
 }
 
 .back:hover {
-  color: var(--text-strong);
+  color: var(--accent);
 }
 
 .group-head {

@@ -91,8 +91,8 @@ function go(value) {
 }
 
 .page-btn:hover:not(:disabled):not(.active) {
-  border-color: var(--border-hover);
-  color: var(--text-strong);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .page-btn.active {

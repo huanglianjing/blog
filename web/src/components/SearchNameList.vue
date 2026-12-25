@@ -42,8 +42,8 @@ defineProps({
 }
 
 .name-link:hover {
-  color: var(--text-strong);
-  background: var(--bg-chip-hover);
+  color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .count {

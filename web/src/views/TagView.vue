@@ -50,7 +50,7 @@ onMounted(fetchTags)
           :class="tagLevel(t.count)"
           :to="`/tag/${encodeURIComponent(t.name)}`"
         >
-          {{ t.name }}<span class="count">({{ t.count }})</span>
+          {{ t.name }}
         </RouterLink>
       </div>
     </div>
@@ -121,14 +121,8 @@ onMounted(fetchTags)
 }
 
 .tag-link:hover {
-  color: var(--text-strong);
-  background: var(--bg-chip-hover);
-}
-
-.count {
-  margin-left: 0.3em;
-  color: var(--text-muted);
-  font-size: 0.85em;
+  color: var(--accent);
+  background: var(--accent-soft);
 }
 
 @media (max-width: 600px) {

@@ -62,7 +62,7 @@ defineProps({
 }
 
 .article-link:hover {
-  color: var(--text-strong);
+  color: var(--accent);
 }
 
 .article-meta {
@@ -84,6 +84,7 @@ defineProps({
   padding: 0.1rem 0.5rem;
   border-radius: 3px;
   text-decoration: none;
+  transition: background 0.2s ease;
 }
 
 .article-meta .category:hover {
@@ -96,10 +97,12 @@ defineProps({
   padding: 0.1rem 0.5rem;
   border-radius: 3px;
   text-decoration: none;
+  transition: color 0.2s ease, background 0.2s ease;
 }
 
 .article-meta .tag:hover {
-  background: var(--bg-chip-hover);
+  color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .article-summary {

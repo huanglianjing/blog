@@ -152,6 +152,6 @@ watch(keyword, fetchOverview, { immediate: true })
 }
 
 .more:hover {
-  color: var(--text-strong);
+  color: var(--accent);
 }
 </style>

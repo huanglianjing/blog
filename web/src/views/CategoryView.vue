@@ -94,8 +94,15 @@ onMounted(fetchCategories)
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  /* 宽屏固定两列，窄屏（与标签页同一断点）退为单列。 */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
+}
+
+@media (max-width: 600px) {
+  .category-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .category-card {
@@ -115,7 +122,7 @@ onMounted(fetchCategories)
 
 .category-card:hover {
   transform: scale(1.03);
-  border-color: var(--border-hover);
+  border-color: var(--accent);
   box-shadow: 0 6px 18px var(--shadow);
 }
 
@@ -155,8 +162,9 @@ onMounted(fetchCategories)
   border-radius: inherit;
 }
 
-.category-card:hover .card-name {
-  color: var(--text-strong);
+/* 悬停在卡片内的文章标题上时，点击进入的是文章，分类名就不跟着变色，免得两处同时高亮。 */
+.category-card:hover:not(:has(.recent-link:hover)) .card-name {
+  color: var(--accent);
 }
 
 .card-count {
@@ -176,6 +184,11 @@ onMounted(fetchCategories)
   margin: 0.75rem 0 0;
   padding: 0.6rem 0 0;
   border-top: 1px solid var(--border-subtle);
+  font-size: 0.9rem;
+  line-height: 1.8;
+  /* 始终预留 CategoryRecentSize（3）行的高度，文章不足 3 篇的分类卡片也与其他卡片等高。 */
+  box-sizing: content-box;
+  min-height: calc(1.8em * 3);
 }
 
 .recent-item {
@@ -183,8 +196,6 @@ onMounted(fetchCategories)
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 0.9rem;
-  line-height: 1.8;
   color: var(--text-secondary);
 }
 
@@ -198,6 +209,6 @@ onMounted(fetchCategories)
 }
 
 .recent-link:hover {
-  color: var(--text-strong);
+  color: var(--accent);
 }
 </style>
