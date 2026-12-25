@@ -6,6 +6,7 @@ import hljs from 'highlight.js/lib/common'
 import 'highlight.js/styles/vs.css'
 import '../assets/hljs-dark.css'
 import { renderMermaid } from '../mermaid'
+import { smoothScrollTo, stopScroll } from '../smoothScroll'
 import { theme } from '../theme'
 
 const route = useRoute()
@@ -33,6 +34,7 @@ const CHECK_ICON_SVG = `
 </svg>`
 
 async function fetchDetail(title) {
+  stopScroll()
   loading.value = true
   error.value = ''
   detail.value = null
@@ -202,7 +204,13 @@ function scrollTo(id, smooth = true) {
   if (!el) return
 
   activeHeadingId.value = id
-  el.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' })
+  if (smooth) {
+    // 与 scrollIntoView 一致，扣除为吸顶栏预留的 scroll-margin-top。
+    const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0
+    smoothScrollTo(el.getBoundingClientRect().top + window.scrollY - margin)
+  } else {
+    el.scrollIntoView({ block: 'start' })
+  }
   window.history.replaceState(null, '', `#${encodeURIComponent(id)}`)
 }
 
@@ -231,12 +239,13 @@ function handleScroll() {
 
 // 平滑滚动回页面顶部。
 function scrollToTop() {
-  window.scrollTo({ top: 0, behavior: 'smooth' })
+  smoothScrollTo(0)
 }
 
 window.addEventListener('scroll', handleScroll, { passive: true })
 
 onBeforeUnmount(() => {
+  stopScroll()
   window.removeEventListener('scroll', handleScroll)
   if (scrollFrame) window.cancelAnimationFrame(scrollFrame)
 })
@@ -311,11 +320,18 @@ watch(theme, () => renderMermaid(bodyRef.value))
         aria-label="回到顶部"
         @click="scrollToTop"
       >
-        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-          <path
-            d="M12 5l-7 7h4v7h6v-7h4z"
-            fill="currentColor"
-          />
+        <svg
+          viewBox="0 0 24 24"
+          width="22"
+          height="22"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M5 4h14M12 20V8m-5.5 5.5L12 8l5.5 5.5" />
         </svg>
       </button>
     </Transition>
@@ -343,16 +359,25 @@ watch(theme, () => renderMermaid(bodyRef.value))
   padding: 0;
   color: var(--text-secondary);
   background: var(--bg-elevated);
-  border: 1px solid var(--border-strong);
-  border-radius: 50%;
-  box-shadow: 0 2px 8px var(--shadow);
+  border: 1px solid var(--back-top-border);
+  border-radius: 11px;
+  box-shadow: 0 2px 6px var(--back-top-shadow);
   cursor: pointer;
-  transition: color 0.2s ease, border-color 0.2s ease;
+  transition: color 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
 }
 
-.back-top:hover {
+/* 保持方钮的视觉尺寸，将点击区域扩至 44px。 */
+.back-top::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+}
+
+.back-top:hover,
+.back-top:focus-visible {
   color: var(--accent);
   border-color: var(--accent);
+  background: var(--bg);
 }
 
 .fade-enter-active,
@@ -642,14 +667,11 @@ watch(theme, () => renderMermaid(bodyRef.value))
 
 .body :deep(.code-bar) {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
+  /* 复制按钮距上、右边缘等距，左侧保留语言标签的缩进。 */
+  inset: 0.5rem 0.5rem auto 0.75rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 2rem;
-  padding: 0 0.75rem;
   font-size: 0.75rem;
 }
 
@@ -737,7 +759,7 @@ watch(theme, () => renderMermaid(bodyRef.value))
   white-space: nowrap;
 }
 
-/* Markdown 表格首行为表头，用浅灰底色区分。 */
+/* Markdown 表格首行为表头，用比页面背景深一档（深色下亮一档）的底色区分。 */
 .body :deep(thead th) {
   background: var(--bg-table-header);
 }

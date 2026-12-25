@@ -214,9 +214,9 @@ onUnmounted(() => {
         <span v-if="a11yText" class="sr-only">面包屑：{{ a11yText }}</span>
       </div>
       <div class="nav-links">
-        <RouterLink class="nav-link" to="/article"><span class="nav-text">文章</span></RouterLink>
-        <RouterLink class="nav-link" to="/category"><span class="nav-text">分类</span></RouterLink>
-        <RouterLink class="nav-link" to="/tag"><span class="nav-text">标签</span></RouterLink>
+        <RouterLink class="nav-link" to="/article">文章</RouterLink>
+        <RouterLink class="nav-link" to="/category">分类</RouterLink>
+        <RouterLink class="nav-link" to="/tag">标签</RouterLink>
         <!-- 主题切换：浅色下显示月亮（点击转深色），深色下显示太阳，切换时两者变形过渡 -->
         <button
           class="theme-btn"
@@ -371,19 +371,16 @@ onUnmounted(() => {
   text-overflow: ellipsis;
 }
 
-/* 上级浅色常规、当前页深色加粗；hover 用 transform: scale 放大，改 font-size 会挤动后面的面包屑。 */
+/* 上级浅色常规、当前页深色加粗；悬停只变色。 */
 a.crumb {
   color: var(--text-secondary);
   font-weight: 400;
   text-decoration: none;
-  transition:
-    color 0.2s ease,
-    transform 0.2s ease;
+  transition: color 0.2s ease;
 }
 
 a.crumb:hover {
   color: var(--accent);
-  transform: scale(1.1);
 }
 
 .crumb.current {
@@ -434,7 +431,7 @@ a.crumb:hover {
   gap: 1.5rem;
 }
 
-/* 点击区撑满顶栏高度，左右用 padding + 负 margin 伸进 gap，相邻点击区相接而布局不变。 */
+/* 点击区撑满顶栏高度，左右用 padding + 负 margin 伸进 gap，相邻点击区相接而布局不变；悬停只变色。 */
 .nav-link {
   display: flex;
   align-items: center;
@@ -447,30 +444,13 @@ a.crumb:hover {
   transition: color 0.2s ease;
 }
 
-/* 悬停只放大文字：用 transform: scale 而非 font-size，不参与布局，不会挤动相邻链接。 */
-.nav-text {
-  display: inline-block; /* transform 对行内元素无效 */
-  transition: transform 0.2s ease;
-}
-
 .nav-link:hover {
   color: var(--accent);
-}
-
-.nav-link:hover .nav-text {
-  transform: scale(1.1);
 }
 
 .nav-link.router-link-active {
   color: var(--accent);
   font-weight: 600;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .nav-text,
-  a.crumb {
-    transition: none;
-  }
 }
 
 /* 主题切换按钮：与搜索图标同规格的纯图标按钮 */
