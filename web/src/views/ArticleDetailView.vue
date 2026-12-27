@@ -18,6 +18,12 @@ const bodyRef = ref(null)
 const toc = ref([])
 const activeHeadingId = ref('')
 const showBackTop = ref(false)
+// 窄屏下目录收进右侧抽屉，由 tocOpen 控制展开；宽屏目录常驻，不受它影响。
+const tocOpen = ref(false)
+const tocRef = ref(null)
+const tocButtonRef = ref(null)
+// 目录按钮距视口顶部的距离，见 updateTocButtonTop。
+const tocButtonTop = ref(0)
 
 let headingElements = []
 let scrollFrame = 0
@@ -39,6 +45,7 @@ async function fetchDetail(title) {
   error.value = ''
   detail.value = null
   toc.value = []
+  tocOpen.value = false
   activeHeadingId.value = ''
   headingElements = []
   try {
@@ -78,6 +85,7 @@ function buildToc() {
   })
   toc.value = items
   headingElements = Array.from(headings)
+  updateTocButtonTop()
   updateActiveHeading()
 
   // 支持直接访问带有 #heading 的文章链接。
@@ -214,6 +222,35 @@ function scrollTo(id, smooth = true) {
   window.history.replaceState(null, '', `#${encodeURIComponent(id)}`)
 }
 
+// 目录按钮固定在「页面处于最顶时正文起点」稍下方；标题、标签折几行因文章和屏宽而异，故实测。
+function updateTocButtonTop() {
+  if (!bodyRef.value) return
+  tocButtonTop.value = bodyRef.value.getBoundingClientRect().top + window.scrollY
+}
+
+// 展开目录抽屉，并把当前章节滚到抽屉中部，长目录不必从头找。
+async function openToc() {
+  tocOpen.value = true
+  await nextTick()
+  const el = tocRef.value
+  if (!el) return
+  el.focus({ preventScroll: true })
+  const active = el.querySelector('a.active')
+  if (active) el.scrollTop = active.offsetTop - el.clientHeight / 2
+}
+
+// 收起目录抽屉，焦点还给目录按钮；宽屏下抽屉未展开，什么也不做。
+function closeToc() {
+  if (!tocOpen.value) return
+  tocOpen.value = false
+  tocButtonRef.value?.focus({ preventScroll: true })
+}
+
+function onTocItemClick(id) {
+  closeToc()
+  scrollTo(id)
+}
+
 // 根据滚动位置高亮当前章节。用 requestAnimationFrame 限制滚动事件的计算频率。
 function updateActiveHeading() {
   if (!headingElements.length) return
@@ -243,10 +280,12 @@ function scrollToTop() {
 }
 
 window.addEventListener('scroll', handleScroll, { passive: true })
+window.addEventListener('resize', updateTocButtonTop)
 
 onBeforeUnmount(() => {
   stopScroll()
   window.removeEventListener('scroll', handleScroll)
+  window.removeEventListener('resize', updateTocButtonTop)
   if (scrollFrame) window.cancelAnimationFrame(scrollFrame)
 })
 
@@ -290,7 +329,27 @@ watch(theme, () => renderMermaid(bodyRef.value))
         </article>
       </div>
 
-      <aside v-if="toc.length" class="toc">
+      <!-- 窄屏抽屉的遮罩：盖住左侧露出的正文，点击即收起，并拦住滚动以免正文跟着动 -->
+      <Transition name="fade">
+        <div
+          v-if="tocOpen"
+          class="toc-mask"
+          aria-hidden="true"
+          @click="closeToc"
+          @touchmove.prevent
+          @wheel.prevent
+        ></div>
+      </Transition>
+
+      <aside
+        v-if="toc.length"
+        id="article-toc"
+        ref="tocRef"
+        class="toc"
+        :class="{ open: tocOpen }"
+        tabindex="-1"
+        @keydown.esc="closeToc"
+      >
         <nav class="toc-inner" aria-label="文章目录">
           <p class="toc-title">目录</p>
           <ul class="toc-list">
@@ -304,13 +363,40 @@ watch(theme, () => renderMermaid(bodyRef.value))
                 :class="{ active: activeHeadingId === item.id }"
                 :aria-current="activeHeadingId === item.id ? 'location' : undefined"
                 :title="item.text"
-                @click.prevent="scrollTo(item.id)"
+                @click.prevent="onTocItemClick(item.id)"
               >{{ item.text }}</a>
             </li>
           </ul>
         </nav>
       </aside>
     </div>
+
+    <!-- 目录按钮：仅窄屏显示，贴在屏幕右边缘 -->
+    <button
+      v-if="toc.length"
+      ref="tocButtonRef"
+      class="toc-btn"
+      :style="{ '--toc-btn-top': `${tocButtonTop}px` }"
+      type="button"
+      aria-label="打开目录"
+      aria-controls="article-toc"
+      :aria-expanded="tocOpen"
+      @click="openToc"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        width="18"
+        height="18"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M4 6h.01M4 12h.01M4 18h.01M9 6h11M9 12h11M9 18h11" />
+      </svg>
+    </button>
 
     <Transition name="fade">
       <button
@@ -418,6 +504,13 @@ watch(theme, () => renderMermaid(bodyRef.value))
   top: 76px;
   max-height: calc(100vh - 96px);
   overflow-y: auto;
+  outline: none; /* 只在展开抽屉时由脚本聚焦，不需要焦点框 */
+}
+
+/* 目录按钮与遮罩只用于窄屏 */
+.toc-btn,
+.toc-mask {
+  display: none;
 }
 
 .toc-title {
@@ -470,10 +563,101 @@ watch(theme, () => renderMermaid(bodyRef.value))
 .toc-level-5 a { padding-left: 3.75rem; }
 .toc-level-6 a { padding-left: 4.5rem; }
 
-/* 窄屏隐藏目录 */
+/* 窄屏：目录变为右侧抽屉，占三分之一到二分之一宽，左侧仍能看到正文 */
 @media (max-width: 900px) {
   .toc {
-    display: none;
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    /* 默认三分之一宽，有标题放不下时按最长标题拉宽，到二分之一为止，再长就换行 */
+    width: max-content;
+    min-width: calc(100% / 3);
+    max-width: 50%;
+    max-height: none;
+    padding: 1.25rem 0.5rem calc(1.25rem + env(safe-area-inset-bottom)) 0.75rem;
+    background: var(--bg);
+    box-shadow: 0 0 16px var(--shadow);
+    overscroll-behavior: contain;
+    /* 收起时用 visibility 移出 Tab 顺序与无障碍树，等滑出动画结束再隐藏 */
+    visibility: hidden;
+    transform: translateX(calc(100% + 16px));
+    transition: transform 0.25s ease, visibility 0s 0.25s;
+  }
+
+  .toc.open {
+    visibility: visible;
+    transform: none;
+    transition: transform 0.25s ease, visibility 0s;
+  }
+
+  /* 触屏没有悬停提示可看全文，长标题改为换行；行距加大便于点按 */
+  .toc-item a {
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+    font-size: 0.8rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* 抽屉较窄，缩进收紧，把宽度留给文字 */
+  .toc-level-1 a { padding-left: 0.5rem; }
+  .toc-level-2 a { padding-left: 0.875rem; }
+  .toc-level-3 a { padding-left: 1.25rem; }
+  .toc-level-4 a { padding-left: 1.5rem; }
+  .toc-level-5 a { padding-left: 1.75rem; }
+  .toc-level-6 a { padding-left: 2rem; }
+
+  .toc-mask {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    background: rgba(0, 0, 0, 0.25);
+  }
+
+  /* 贴边的窄条，尽量少遮正文 */
+  .toc-btn {
+    position: fixed;
+    /* 标题极长或横屏时封顶在半屏，免得按钮掉出视口 */
+    top: min(var(--toc-btn-top), 50vh);
+    right: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 44px;
+    padding: 0;
+    color: var(--text-secondary);
+    background: var(--bg-elevated);
+    border: 1px solid var(--back-top-border);
+    border-right: none;
+    border-radius: 11px 0 0 11px;
+    box-shadow: 0 2px 6px var(--back-top-shadow);
+    cursor: pointer;
+    transition: color 0.18s ease, border-color 0.18s ease;
+  }
+
+  /* 点击区向左扩出一截，窄条也好按 */
+  .toc-btn::after {
+    content: '';
+    position: absolute;
+    inset: -2px 0 -2px -10px;
+  }
+
+  .toc-btn:hover,
+  .toc-btn:focus-visible {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+}
+
+@media (max-width: 900px) and (prefers-reduced-motion: reduce) {
+  .toc,
+  .toc.open {
+    transition: none;
   }
 }
 
@@ -488,7 +672,7 @@ watch(theme, () => renderMermaid(bodyRef.value))
 }
 
 .title {
-  font-size: 1.8rem;
+  font-size: 1.875rem;
   font-weight: 700;
   color: var(--text-title);
   margin: 0 0 0.75rem;
@@ -556,6 +740,11 @@ watch(theme, () => renderMermaid(bodyRef.value))
   scroll-margin-top: 76px;
 }
 
+/* 浏览器默认 2em 比文章标题（1.875rem）还大，收到略小于它，同时仍明显大于二级标题（1.5em） */
+.body :deep(h1) {
+  font-size: 1.75rem;
+}
+
 .body :deep(p) {
   margin: 0.75rem 0;
 }
@@ -600,6 +789,8 @@ watch(theme, () => renderMermaid(bodyRef.value))
 
 .body :deep(pre) {
   background: var(--bg-code);
+  /* 底色与页面背景接近，用与表格相同的框线颜色勾出边界 */
+  border: 1px solid var(--border-strong);
   padding: 1rem;
   border-radius: 6px;
   overflow-x: auto;

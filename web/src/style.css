@@ -13,6 +13,8 @@
   --bg-table-header: #f0eeea;
   --bg-chip: #f0f0f0;
   --bg-elevated: #ffffff;
+  /* 搜索浮层：浅色与页面同色，深色比页面浅一档 */
+  --bg-search: var(--bg);
 
   /*
    * 主题色（陶土橙）：链接、按钮等可交互元素的悬停 / 当前态。
@@ -82,6 +84,7 @@
   --bg-table-header: #313740;
   --bg-chip: #313740;
   --bg-elevated: #2c3138;
+  --bg-search: var(--bg-elevated);
 
   /* 深底上主题色要提亮，悬停再亮一档；实底上的文字用深色才看得清 */
   --accent: #e8834a;

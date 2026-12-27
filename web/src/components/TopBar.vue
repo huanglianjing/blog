@@ -1,8 +1,9 @@
 <script setup>
-import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { theme, toggleTheme } from '../theme'
 import ThemeIcon from './ThemeIcon.vue'
+import SearchDialog from './SearchDialog.vue'
 import {
   flattenCrumbs,
   commonPrefixLength,
@@ -13,7 +14,6 @@ import {
 // 窄屏隐藏面包屑的断点，与下面 @media (max-width: 480px) 保持一致。
 const NARROW = '(max-width: 480px)'
 
-const router = useRouter()
 const route = useRoute()
 
 // 面包屑层级由路由 meta.crumbs 给出（站点名不含在内，模板里单独渲染）。
@@ -114,35 +114,33 @@ watch(targetText, () => {
   animate(target.value)
 })
 
-const open = ref(false)
-const keyword = ref('')
-const searchRef = ref(null)
-const inputRef = ref(null)
-const searchButtonRef = ref(null)
+// 搜索浮层，图标按钮与快捷键都通过它暴露的 show / close 控制。
+const searchDialogRef = ref(null)
 
-// 点击按钮和快捷键共用展开、聚焦逻辑。
-async function focusSearch() {
-  open.value = true
-  await nextTick()
-  inputRef.value?.focus()
+// Mac 用 ⌘K，其他系统用 Ctrl+K；Mac 的 Ctrl+K 是输入框里「删到行尾」，不能占用。
+const isMac = /Mac|iPhone|iPad/.test(navigator.platform)
+
+function isToggleShortcut(e) {
+  const modifier = isMac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey
+  return modifier && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k'
 }
 
-// 图标既是展开入口，展开后再点又是提交按钮。
-function onIconClick() {
-  if (open.value) {
-    submit()
+// ⌘K 切换开关，在输入框内同样生效；斜杠只负责打开，正在输入文字时保留原有按键行为。
+function onSearchShortcut(e) {
+  if (isToggleShortcut(e)) {
+    if (e.defaultPrevented || e.isComposing) return
+    // 长按重复触发时也要拦住浏览器默认行为，但不反复开关。
+    e.preventDefault()
+    if (e.repeat) return
+    if (searchDialogRef.value.isOpen()) searchDialogRef.value.close()
+    else searchDialogRef.value.show()
     return
   }
-  focusSearch()
-}
-
-// 输入文字或使用组合键时保留原有按键行为，避免截走输入框中的斜杠。
-function onSearchShortcut(e) {
   if (e.key !== '/' || e.defaultPrevented || e.isComposing || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
   const target = e.target
   if (target instanceof HTMLElement && (target.isContentEditable || target.closest('input, textarea, select'))) return
   e.preventDefault()
-  focusSearch()
+  searchDialogRef.value.show()
 }
 
 // 以按钮几何中心（而非鼠标落点）作扩散圆心，键盘触发时也能从同一处扩散。
@@ -151,42 +149,13 @@ function onThemeClick(e) {
   toggleTheme({ x: r.left + r.width / 2, y: r.top + r.height / 2 })
 }
 
-// 收起时清空输入，下次展开不残留上一次的关键词。
-function close() {
-  // 输入框收起后仍留在 DOM 中，需主动移走焦点。
-  inputRef.value?.blur()
-  open.value = false
-  keyword.value = ''
-}
-
-function onSearchEscape() {
-  close()
-  searchButtonRef.value?.focus({ preventScroll: true })
-}
-
-function submit() {
-  const q = keyword.value.trim()
-  if (!q) return
-  close()
-  router.push({ name: 'search', query: { q } })
-}
-
-// 点击搜索区域以外的任意位置收起输入框。
-function onDocumentClick(e) {
-  if (open.value && searchRef.value && !searchRef.value.contains(e.target)) {
-    close()
-  }
-}
-
 onMounted(() => {
-  document.addEventListener('click', onDocumentClick)
   document.addEventListener('keydown', onSearchShortcut)
   // 首屏不做动画：一进站就看着标题一个个打出来太吵，也会拖慢首屏观感。
   settle()
 })
 
 onUnmounted(() => {
-  document.removeEventListener('click', onDocumentClick)
   document.removeEventListener('keydown', onSearchShortcut)
   stopTimer()
 })
@@ -227,29 +196,14 @@ onUnmounted(() => {
         >
           <ThemeIcon :moon="theme !== 'dark'" />
         </button>
-        <div ref="searchRef" class="search" :class="{ open }">
-          <!-- 输入框常驻 DOM（不用 v-show），否则展开/收起没有过渡动画 -->
-          <input
-            ref="inputRef"
-            v-model="keyword"
-            class="search-input"
-            type="text"
-            placeholder="搜索"
-            aria-label="搜索关键词"
-            aria-describedby="search-shortcut-tip"
-            :tabindex="open ? 0 : -1"
-            :aria-hidden="open ? 'false' : 'true'"
-            @keyup.enter="submit"
-            @keyup.esc="onSearchEscape"
-          />
+        <div class="search">
           <button
-            ref="searchButtonRef"
             class="search-btn"
             type="button"
             aria-label="搜索"
-            aria-keyshortcuts="/"
+            :aria-keyshortcuts="isMac ? '/ Meta+K' : '/ Control+K'"
             aria-describedby="search-shortcut-tip"
-            @click="onIconClick"
+            @click="searchDialogRef.show()"
           >
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
               <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2" />
@@ -259,10 +213,11 @@ onUnmounted(() => {
               />
             </svg>
           </button>
-          <span id="search-shortcut-tip" class="search-tip" role="tooltip">按 <kbd>/</kbd> 搜索</span>
+          <span id="search-shortcut-tip" class="search-tip" role="tooltip">按 <kbd>/</kbd> 或 <kbd>{{ isMac ? '⌘K' : 'Ctrl K' }}</kbd> 搜索</span>
         </div>
       </div>
     </nav>
+    <SearchDialog ref="searchDialogRef" />
   </header>
 </template>
 
@@ -271,12 +226,14 @@ onUnmounted(() => {
   position: sticky;
   top: 0;
   z-index: 10;
-  background: var(--bg);
+  /* 略微透出下方滚过的内容，加模糊以免透出的文字干扰导航 */
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
   border-bottom: 1px solid var(--border-subtle);
 }
 
 .topbar-inner {
-  position: relative; /* 作为窄屏展开态搜索框的定位参照 */
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -470,46 +427,9 @@ a.crumb:hover {
 }
 
 .search {
-  position: relative; /* 输入框以图标为基准向左浮出 */
+  position: relative; /* 快捷键提示的定位参照 */
   display: flex;
   align-items: center;
-}
-
-/* 输入框绝对定位在图标左侧、浮在导航之上（同色背景遮挡），不参与布局；收起态宽 0 透明以做展开动画。 */
-.search-input {
-  position: absolute;
-  top: 50%;
-  right: calc(100% + 0.4rem);
-  z-index: 2;
-  transform: translateY(-50%);
-  width: 0;
-  padding: 0.3rem 0;
-  font-size: 0.9rem;
-  color: var(--text);
-  background: var(--bg);
-  border: 1px solid transparent;
-  border-radius: 4px;
-  outline: none;
-  opacity: 0;
-  pointer-events: none;
-  transition:
-    width 0.25s ease,
-    padding 0.25s ease,
-    opacity 0.2s ease,
-    border-color 0.2s ease;
-}
-
-.search.open .search-input {
-  /* 左边缘越过「文章」再多两个字宽，把整组导航链接都盖住 */
-  width: 15.25rem;
-  padding: 0.3rem 0.6rem;
-  border-color: var(--border-strong);
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.search-input:focus {
-  border-color: var(--accent);
 }
 
 .search-btn {
@@ -527,7 +447,7 @@ a.crumb:hover {
   color: var(--accent);
 }
 
-/* 收起时悬停一秒后显示提示；移开鼠标或展开搜索框时立即隐藏。 */
+/* 悬停一秒后显示提示，移开鼠标立即隐藏；搜索浮层打开时按钮不可交互，悬停自然失效。 */
 .search-tip {
   position: absolute;
   top: calc(100% + 0.75rem);
@@ -545,7 +465,7 @@ a.crumb:hover {
   visibility: hidden;
 }
 
-.search:not(.open):hover .search-tip {
+.search:hover .search-tip {
   visibility: visible;
   transition: visibility 0s 1s;
 }
@@ -582,22 +502,13 @@ a.crumb:hover {
   .crumbs {
     display: none;
   }
-
-  /* 窄屏收紧 gap 与字号，盖住导航只需 12rem，这已是 320px 下不顶到站点名的上限。 */
-  .search.open .search-input {
-    width: 12rem;
-  }
 }
 
-/* 超窄屏（如 320px）站点名会与导航、展开的搜索框挤在一起，故再缩小站点名、收窄搜索框。 */
+/* 超窄屏（如 320px）站点名会与导航挤在一起，故再缩小站点名。 */
 @media (max-width: 360px) {
   .brand {
     font-size: 1.05rem;
     letter-spacing: 0.02em;
-  }
-
-  .search.open .search-input {
-    width: 11.5rem;
   }
 }
 </style>

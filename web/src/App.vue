@@ -38,8 +38,13 @@ import TopBar from './components/TopBar.vue'
   align-items: center;
   justify-content: center;
   gap: 0.25rem 1.25rem;
-  padding: 0.75rem 1rem;
+  /* 与顶栏内容区同宽（960px 减去左右内边距） */
+  width: calc(100% - 2rem);
+  max-width: calc(960px - 2rem);
+  margin: 0 auto;
+  padding: 0.75rem 0;
   background: var(--bg);
+  border-top: 1px solid var(--border-subtle);
   font-size: 0.75rem;
   color: var(--text-muted);
 }
@@ -57,4 +62,10 @@ import TopBar from './components/TopBar.vue'
   color: var(--text-secondary);
 }
 
+/* 与顶栏在窄屏下收紧的内边距保持一致 */
+@media (max-width: 480px) {
+  .beian {
+    width: calc(100% - 1.5rem);
+  }
+}
 </style>
