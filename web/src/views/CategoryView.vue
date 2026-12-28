@@ -1,5 +1,6 @@
 <script setup>
 import { ref, onMounted } from 'vue'
+import CategoryCover from '../components/CategoryCover.vue'
 
 const categories = ref([])
 const loading = ref(false)
@@ -44,6 +45,7 @@ onMounted(fetchCategories)
 
       <ul v-else class="category-grid">
         <li v-for="c in categories" :key="c.name" class="category-card">
+          <CategoryCover class="card-cover" :name="c.name" />
           <div class="card-head">
             <!-- 分类名链接用 ::after 铺满整张卡片，使点击卡片任意空白处都进入该分类；文章链接层级更高，点它进入文章。 -->
             <RouterLink class="card-name" :to="categoryPath(c.name)">{{ c.name }}</RouterLink>
@@ -52,7 +54,7 @@ onMounted(fetchCategories)
           <p v-if="c.latest_date" class="card-meta">最近更新 {{ dateOnly(c.latest_date) }}</p>
 
           <ul class="recent-list">
-            <li v-for="a in c.recent" :key="a.title" class="recent-item">
+            <li v-for="a in c.recent" :key="a.title">
               <RouterLink
                 class="recent-link"
                 :to="`/article/${encodeURIComponent(a.title)}`"
@@ -111,8 +113,8 @@ onMounted(fetchCategories)
   flex-direction: column;
   min-width: 0;
   padding: 1rem 1.1rem;
-  background: var(--bg-elevated);
-  border: 1px solid var(--border);
+  background: var(--bg-card);
+  border: 1px solid var(--border-card);
   border-radius: 6px;
   transition:
     transform 0.25s ease,
@@ -134,6 +136,13 @@ onMounted(fetchCategories)
   .category-card:hover {
     transform: none;
   }
+}
+
+.card-cover {
+  /* 抵消卡片内边距，贴齐卡片上沿与两侧；圆角比卡片小 1px，正好贴合边框内侧。 */
+  margin: -1rem -1.1rem 0.9rem;
+  border-bottom: 1px solid var(--border-card);
+  border-radius: 5px 5px 0 0;
 }
 
 .card-head {
@@ -170,20 +179,20 @@ onMounted(fetchCategories)
 .card-count {
   flex-shrink: 0;
   font-size: 0.85rem;
-  color: var(--text-muted);
+  color: var(--text-hint);
 }
 
 .card-meta {
   margin: 0.25rem 0 0;
   font-size: 0.8rem;
-  color: var(--text-muted);
+  color: var(--text-hint);
 }
 
 .recent-list {
   list-style: none;
   margin: 0.75rem 0 0;
   padding: 0.6rem 0 0;
-  border-top: 1px solid var(--border-subtle);
+  border-top: 1px solid var(--border-card);
   font-size: 0.9rem;
   line-height: 1.8;
   /* 始终预留 CategoryRecentSize（3）行的高度，文章不足 3 篇的分类卡片也与其他卡片等高。 */
@@ -191,19 +200,21 @@ onMounted(fetchCategories)
   min-height: calc(1.8em * 3);
 }
 
-.recent-item {
+.recent-link {
+  /* 叠在分类名的铺满链接之上，点击标题进入文章而不是分类；块级撑满行高，使相邻文章的点击区域之间没有空隙。 */
+  position: relative;
+  z-index: 1;
+  display: block;
+  /* 宽度只到文字右侧再多一点，行尾空白仍属于分类。 */
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
+  padding-right: 0.4rem;
   /* 标题过长时单行省略，完整标题见 title 提示。 */
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   color: var(--text-secondary);
-}
-
-.recent-link {
-  /* 叠在分类名的铺满链接之上，点击标题进入文章而不是分类。 */
-  position: relative;
-  z-index: 1;
-  color: inherit;
   text-decoration: none;
   transition: color 0.2s ease;
 }

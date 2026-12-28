@@ -7,6 +7,16 @@ import TopBar from './components/TopBar.vue'
     <TopBar />
     <RouterView />
     <footer class="beian">
+      <span>
+        Powered by
+        <a
+          class="repo-link"
+          href="https://github.com/huanglianjing/blog"
+          target="_blank"
+          rel="noopener noreferrer"
+          >huanglianjing/blog</a
+        >
+      </span>
       <a
         class="beian-link"
         href="https://beian.miit.gov.cn/"
@@ -60,6 +70,18 @@ import TopBar from './components/TopBar.vue'
 
 .beian-link:hover {
   color: var(--text-secondary);
+}
+
+/* 仓库链接：与正文链接同色并带下划线，和旁边的灰色文字区分开 */
+.repo-link {
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  transition: color 0.2s ease;
+}
+
+.repo-link:hover {
+  color: var(--link-hover);
 }
 
 /* 与顶栏在窄屏下收紧的内边距保持一致 */

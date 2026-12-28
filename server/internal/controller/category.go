@@ -19,7 +19,7 @@ func NewCategoryController() *CategoryController {
 	return &CategoryController{svc: service.NewCategoryService()}
 }
 
-// Overview 处理 GET /category/overview，返回各分类及其文章数（按文章数降序）、最近更新日期与最近几篇文章。
+// Overview 处理 GET /category/overview，返回各分类及其文章数（按文章数、最新文章日期降序，再按分类名升序）、最近更新日期与最近几篇文章。
 func (c *CategoryController) Overview(ctx *gin.Context) {
 	result, err := c.svc.Overview()
 	if err != nil {
@@ -52,4 +52,27 @@ func (c *CategoryController) List(ctx *gin.Context) {
 		return
 	}
 	common.OK(ctx, result)
+}
+
+// Cover 处理 GET /category/cover，成功时直接返回分类配图的 svg 文件内容（不套统一响应结构）。
+func (c *CategoryController) Cover(ctx *gin.Context) {
+	name := ctx.Query("name")
+	if name == "" {
+		common.Fail(ctx, 1, "缺少参数 name")
+		return
+	}
+
+	path, err := c.svc.CoverPath(name)
+	if err != nil {
+		common.Fail(ctx, 1, err.Error())
+		return
+	}
+	if path == "" {
+		common.Fail(ctx, 2, "分类配图不存在")
+		return
+	}
+	// 允许浏览器缓存，但每次都用 Last-Modified 校验，换图后立即生效。
+	ctx.Header("Cache-Control", "no-cache")
+	ctx.Header("Content-Type", "image/svg+xml")
+	ctx.File(path)
 }

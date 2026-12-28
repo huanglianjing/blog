@@ -1,7 +1,10 @@
 // Command article_converter 扫描博客源目录，将各分类子目录下 meta.yaml 中登记
 // 且 markdown 文件真实存在的文章转换为 html，按「分类/文章.html」的结构
-// 输出到目标目录（并清理目录内本次未生成的残留 html），同时把分类、标签、
+// 输出到目标目录（并清理目录内本次未生成的残留文件），同时把分类、标签、
 // 文章信息全量写入 sqlite（清理旧数据）。
+//
+// 每个分类目录须有配图 cover.svg，会一并复制到「分类/cover.svg」；
+// 缺少配图的分类整个跳过，分类及其文章都不生成。
 //
 // 另可顺带生成 sitemap.xml（给搜索引擎收录用），需同时指定输出路径与配置文件
 // （站点根地址取配置的 site.base_url）。
@@ -13,6 +16,7 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"log"
@@ -25,6 +29,9 @@ import (
 	"github.com/huanglianjing/blog/server/internal/common"
 	"github.com/huanglianjing/blog/server/internal/model"
 )
+
+// coverFile 是分类配图的文件名，位于各分类源目录下，输出时保持同名。
+const coverFile = "cover.svg"
 
 // metaCategory 是一个分类（名称即源目录下的一级子目录名）及其 meta.yaml 登记的文章。
 type metaCategory struct {
@@ -41,7 +48,7 @@ type metaFile struct {
 
 func main() {
 	var (
-		srcDir      = flag.String("src", "", "博客源目录（内含各分类子目录，每个子目录含 meta.yaml）")
+		srcDir      = flag.String("src", "", "博客源目录（内含各分类子目录，每个子目录含 meta.yaml 与 cover.svg）")
 		outDir      = flag.String("out", "", "html 输出目录")
 		dbPath      = flag.String("db", "", "sqlite 数据库文件路径")
 		sitemapPath = flag.String("sitemap", "", "sitemap.xml 输出路径（可选，需同时指定 -c）")
@@ -95,9 +102,21 @@ func run(srcDir, outDir, dbPath, sitemapPath, baseURL string) error {
 	var (
 		missing  []string // meta.yaml 有登记但 md 文件不存在
 		unlisted []string // md 文件存在但 meta.yaml 未登记
+		noCover  []string // 缺少配图而整个跳过的分类
 	)
+	keep := make(map[string]bool) // 本次生成的文件的绝对路径，供清理残留时保留
 	for _, mc := range metas {
-		categoryID := b.categoryID(mc.Category)
+		// 没有配图的分类整个跳过，不写库也不转换文章；以前生成过的文件由后面的清理步骤删除。
+		coverPath, err := copyCover(srcDir, outDir, mc.Category)
+		if errors.Is(err, os.ErrNotExist) {
+			noCover = append(noCover, mc.Category)
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		keep[coverPath] = true
+		categoryID := b.categoryID(mc.Category, coverPath)
 
 		// 该分类目录下实际存在的 md 文件，用于反查未登记的文章。
 		mdTitles, err := listMarkdownTitles(filepath.Join(srcDir, mc.Category))
@@ -134,6 +153,7 @@ func run(srcDir, outDir, dbPath, sitemapPath, baseURL string) error {
 
 			// 正文纯文本随文章一起写库，供搜索接口做子串匹配。
 			b.addArticle(mf, categoryID, absPath, common.HTMLToPlainText(htmlContent))
+			keep[absPath] = true
 			converted++
 		}
 
@@ -145,14 +165,10 @@ func run(srcDir, outDir, dbPath, sitemapPath, baseURL string) error {
 		}
 	}
 
-	// 4. 清理输出目录中本次未生成的旧 html（文章改名、删除或换分类后的残留）。
-	keep := make(map[string]bool, len(b.articles))
-	for _, a := range b.articles {
-		keep[a.Path] = true
-	}
-	removed, err := cleanStaleHTML(outDir, keep)
+	// 4. 清理输出目录中本次未生成的旧 html 与配图（文章改名、删除、换分类或分类被跳过后的残留）。
+	removed, err := cleanStale(outDir, keep)
 	if err != nil {
-		return fmt.Errorf("clean stale html: %w", err)
+		return fmt.Errorf("clean stale files: %w", err)
 	}
 
 	// 5. 全量写入数据库（事务内清理旧数据）。
@@ -168,7 +184,13 @@ func run(srcDir, outDir, dbPath, sitemapPath, baseURL string) error {
 		log.Printf("生成 sitemap: %s", sitemapPath)
 	}
 
-	// 7. 汇总 meta 与 md 文件的不一致：这是给人看的报告，用 fmt 输出，不带 log 时间前缀。
+	// 7. 汇总被跳过的分类、meta 与 md 文件的不一致：这是给人看的报告，用 fmt 输出，不带 log 时间前缀。
+	if len(noCover) > 0 {
+		fmt.Printf("缺少配图 %s 的分类（%d 个，分类及其文章均未生成）:\n", coverFile, len(noCover))
+		for _, name := range noCover {
+			fmt.Printf("  - %s\n", name)
+		}
+	}
 	if len(missing) > 0 {
 		fmt.Printf("meta.yaml 有登记但找不到 md 文件（%d 篇，已跳过）:\n", len(missing))
 		for _, p := range missing {
@@ -182,9 +204,29 @@ func run(srcDir, outDir, dbPath, sitemapPath, baseURL string) error {
 		}
 	}
 
-	fmt.Printf("完成: 转换 %d 篇, 缺少 md %d 篇, 未登记 md %d 篇, 清理残留 %d 个; 分类 %d, 标签 %d\n",
-		converted, len(missing), len(unlisted), removed, len(b.categories), len(b.tags))
+	fmt.Printf("完成: 转换 %d 篇, 缺少 md %d 篇, 未登记 md %d 篇, 清理残留 %d 个; 分类 %d, 缺配图跳过 %d, 标签 %d\n",
+		converted, len(missing), len(unlisted), removed, len(b.categories), len(noCover), len(b.tags))
 	return nil
+}
+
+// copyCover 把分类的配图复制到输出目录的「分类/cover.svg」，返回其绝对路径。
+// 配图不存在时返回的错误满足 errors.Is(err, os.ErrNotExist)。
+func copyCover(srcDir, outDir, category string) (string, error) {
+	data, err := os.ReadFile(filepath.Join(srcDir, category, coverFile))
+	if err != nil {
+		return "", fmt.Errorf("read cover of %q: %w", category, err)
+	}
+	dstPath, err := filepath.Abs(filepath.Join(outDir, category, coverFile))
+	if err != nil {
+		return "", fmt.Errorf("abs cover path of %q: %w", category, err)
+	}
+	if err := os.MkdirAll(filepath.Dir(dstPath), 0755); err != nil {
+		return "", fmt.Errorf("create out dir: %w", err)
+	}
+	if err := os.WriteFile(dstPath, data, 0644); err != nil {
+		return "", fmt.Errorf("write cover of %q: %w", category, err)
+	}
+	return dstPath, nil
 }
 
 // listMarkdownTitles 返回分类目录下所有 md 文件的标题（去后缀并清洗不可见字符），忽略隐藏文件以免误报未登记。
@@ -204,11 +246,11 @@ func listMarkdownTitles(dir string) ([]string, error) {
 	return titles, nil
 }
 
-// cleanStaleHTML 删除输出目录中本次未生成的 html 文件，并移除因此变空的子目录。
-// keep 为本次生成的 html 绝对路径集合，非 html 文件一律保留。返回删除的文件数。
+// cleanStale 删除输出目录中本次未生成的 html 与分类配图，并移除因此变空的子目录。
+// keep 为本次生成的文件的绝对路径集合，其他类型的文件一律保留。返回删除的文件数。
 // 隐藏文件与隐藏目录一律跳过、不递归也不删除，并计入「非空」，
 // 使含隐藏文件的目录不会被当成空目录删掉。
-func cleanStaleHTML(outDir string, keep map[string]bool) (int, error) {
+func cleanStale(outDir string, keep map[string]bool) (int, error) {
 	absOut, err := filepath.Abs(outDir)
 	if err != nil {
 		return 0, err
@@ -248,14 +290,15 @@ func cleanStaleHTML(outDir string, keep map[string]bool) (int, error) {
 				log.Printf("删除空目录: %s", path)
 				continue
 			}
-			if filepath.Ext(entry.Name()) != ".html" || keep[path] {
+			generated := filepath.Ext(entry.Name()) == ".html" || entry.Name() == coverFile
+			if !generated || keep[path] {
 				remaining++
 				continue
 			}
 			if err := os.Remove(path); err != nil {
 				return false, err
 			}
-			log.Printf("删除残留 html: %s", path)
+			log.Printf("删除残留文件: %s", path)
 			removed++
 		}
 		return remaining == 0, nil
@@ -342,14 +385,14 @@ func newBuilder() *builder {
 	}
 }
 
-// categoryID 返回分类名对应的 id，不存在则新建。
-func (b *builder) categoryID(name string) int64 {
+// categoryID 返回分类名对应的 id，不存在则新建，coverPath 为其配图的绝对路径。
+func (b *builder) categoryID(name, coverPath string) int64 {
 	if id, ok := b.categoryIDs[name]; ok {
 		return id
 	}
 	id := int64(len(b.categories) + 1)
 	b.categoryIDs[name] = id
-	b.categories = append(b.categories, model.Category{ID: id, Name: name})
+	b.categories = append(b.categories, model.Category{ID: id, Name: name, CoverPath: coverPath})
 	return id
 }
 

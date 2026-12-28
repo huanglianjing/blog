@@ -30,7 +30,7 @@ type CategoryOverviewResult struct {
 	List []CategoryOverviewItem `json:"list"`
 }
 
-// Overview 返回所有分类及其文章数（按文章数降序），每个分类附带最近 CategoryRecentSize 篇文章。
+// Overview 返回所有分类及其文章数（按文章数、最新文章日期降序，再按分类名升序），每个分类附带最近 CategoryRecentSize 篇文章。
 func (s *CategoryService) Overview() (*CategoryOverviewResult, error) {
 	counts, err := model.ListCategoriesWithCount()
 	if err != nil {
@@ -88,4 +88,13 @@ func (s *CategoryService) List(name string, page int) (*ArticleListResult, error
 		return nil, err
 	}
 	return &ArticleListResult{List: articles, TotalPages: totalPages}, nil
+}
+
+// CoverPath 返回分类配图 svg 的绝对路径，分类不存在或没有配图时返回空串。
+func (s *CategoryService) CoverPath(name string) (string, error) {
+	category, err := model.GetCategoryByName(name)
+	if err != nil || category == nil {
+		return "", err
+	}
+	return category.CoverPath, nil
 }

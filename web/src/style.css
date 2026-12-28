@@ -13,8 +13,20 @@
   --bg-table-header: #f0eeea;
   --bg-chip: #f0f0f0;
   --bg-elevated: #ffffff;
+  /* 分类卡片：比页面底色略深的暖米色，边框与卡片内分隔线同色系 */
+  --bg-card: #f4f1ea;
+  --border-card: #e5e0d5;
   /* 搜索浮层：浅色与页面同色，深色比页面浅一档 */
   --bg-search: var(--bg);
+
+  /* 分类配图（各分类的 cover.svg）用色：底、亮面、暗面、线条、点缀、辅助绿、屏幕等深色块 */
+  --art-bg: #ece6da;
+  --art-paper: #faf7f0;
+  --art-sand: #d6cab4;
+  --art-ink: #5a4f45;
+  --art-accent: var(--accent);
+  --art-olive: #8a9276;
+  --art-deep: #4a4038;
 
   /*
    * 主题色（陶土橙）：链接、按钮等可交互元素的悬停 / 当前态。
@@ -87,6 +99,16 @@
   --bg-table-header: #313740;
   --bg-chip: #313740;
   --bg-elevated: #2c3138;
+  --bg-card: var(--bg-elevated);
+  --border-card: #3a414a;
+
+  --art-bg: #262b32;
+  --art-paper: #38404a;
+  --art-sand: #414a55;
+  --art-ink: #a3abb5;
+  --art-olive: #71806c;
+  --art-deep: #171b20;
+
   --bg-search: var(--bg-elevated);
 
   /* 深底上主题色要提亮，悬停再亮一档；实底上的文字用深色才看得清 */

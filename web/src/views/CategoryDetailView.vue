@@ -2,6 +2,7 @@
 import { ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import Pagination from '../components/Pagination.vue'
+import CategoryCover from '../components/CategoryCover.vue'
 import ArticleList from '../components/ArticleList.vue'
 
 const route = useRoute()
@@ -51,7 +52,9 @@ watch(
 <template>
   <main class="page">
     <div class="content">
-      <h1 class="category-title">{{ route.params.name }}</h1>
+      <!-- 页面上只展示配图，标题留给读屏和搜索引擎。 -->
+      <h1 class="visually-hidden">{{ route.params.name }}</h1>
+      <CategoryCover class="category-cover" :name="route.params.name" />
 
       <p v-if="loading" class="hint">加载中…</p>
       <p v-else-if="error" class="hint error">{{ error }}</p>
@@ -82,13 +85,19 @@ watch(
   padding: 2rem 1.5rem;
 }
 
-.category-title {
-  font-size: 1.6rem;
-  font-weight: 700;
-  color: var(--text-title);
-  margin: 0 0 1.5rem;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--border);
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.category-cover {
+  margin-bottom: 1rem;
+  border: 1px solid var(--border-card);
+  border-radius: 6px;
 }
 
 .hint {

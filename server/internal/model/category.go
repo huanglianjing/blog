@@ -12,6 +12,8 @@ import (
 type Category struct {
 	ID   int64  `json:"id"    gorm:"column:id;primaryKey;autoIncrement"`
 	Name string `json:"name" gorm:"column:name;type:text;not null;default:''"`
+	// CoverPath 是配图 svg 的绝对路径，由 article_converter 写入，不返回给前端。
+	CoverPath string `json:"-" gorm:"column:cover_path;type:text;not null;default:''"`
 }
 
 // TableName 表名
@@ -50,14 +52,15 @@ func GetCategoryByName(name string) (*Category, error) {
 	return &category, nil
 }
 
-// ListCategoriesWithCount 统计各分类的文章数并按其降序返回，没有文章的分类不出现。
+// ListCategoriesWithCount 统计各分类的文章数，没有文章的分类不出现。
+// 按文章数降序，相同时按最新一篇文章的日期降序，再相同时按分类名升序。
 func ListCategoriesWithCount() ([]CategoryCount, error) {
 	result := make([]CategoryCount, 0)
 	err := DB.Model(&Article{}).
 		Select("category.name AS name, COUNT(article.id) AS count").
 		Joins("JOIN category ON category.id = article.category_id").
 		Group("category.id").
-		Order("count DESC, category.name ASC").
+		Order("count DESC, MAX(article.date) DESC, category.name ASC").
 		Scan(&result).Error
 	if err != nil {
 		return nil, err

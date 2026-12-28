@@ -20,7 +20,7 @@
 ├── web/                 // 前端（Vue 3 + Vite）
 │   └── src/
 │       ├── views/       // 页面级组件（每个路由一个）
-│       ├── components/  // 复用组件（TopBar、SearchDialog、Pagination、ArticleList）
+│       ├── components/  // 复用组件（TopBar、SearchDialog、Pagination、ArticleList、CategoryCover）
 │       ├── router/      // vue-router 配置
 │       └── style.css    // 全局样式
 ├── Makefile             // 交叉编译 + 前端构建 + 打包发布
@@ -31,13 +31,15 @@
 
 内容不是运行时从 markdown 渲染的，而是**离线预生成**：
 
-1. 源目录下每个一级子目录是一个**分类**（分类名即目录名），目录内含各篇文章的 `.md` 文件和一个 `meta.yaml`（登记本分类下文章的标题、日期、标签，内容为数组，无 `category` / `files` 外层结构）。隐藏目录（如 `.git`）和没有 `meta.yaml` 的目录会跳过。
-2. `article_converter -src <源目录> -out <html输出目录> -db <sqlite文件>` 扫描各分类目录读取 meta，对**真实存在**的 md 文件用 goldmark 转成 html 写入 `<out>/分类/标题.html`，同时把分类 / 标签 / 文章 / 文章-标签关联**全量重建**写入 SQLite（事务内先清空各表再写入，见 [server/internal/model/sync.go](server/internal/model/sync.go)）。运行结束会汇总两类 meta 与 md 的不一致（meta 有登记但 md 缺失、md 存在但 meta 未登记）。
+1. 源目录下每个一级子目录是一个**分类**（分类名即目录名），目录内含各篇文章的 `.md` 文件、一张配图 `cover.svg` 和一个 `meta.yaml`（登记本分类下文章的标题、日期、标签，内容为数组，无 `category` / `files` 外层结构）。隐藏目录（如 `.git`）和没有 `meta.yaml` 的目录会跳过；**没有 `cover.svg` 的分类也整个跳过**，分类及其文章都不生成，以前生成过的产物会被清掉，运行结束时单独列出。
+2. `article_converter -src <源目录> -out <html输出目录> -db <sqlite文件>` 扫描各分类目录读取 meta，对**真实存在**的 md 文件用 goldmark 转成 html 写入 `<out>/分类/标题.html`，把配图复制到 `<out>/分类/cover.svg`（绝对路径记在 `category.cover_path`），同时把分类 / 标签 / 文章 / 文章-标签关联**全量重建**写入 SQLite（事务内先清空各表再写入，见 [server/internal/model/sync.go](server/internal/model/sync.go)）。运行结束会汇总两类 meta 与 md 的不一致（meta 有登记但 md 缺失、md 存在但 meta 未登记）。
 3. `blog_server` 提供 JSON 接口：文章元信息来自 SQLite，文章正文在请求时从 `article` 表记录的 html **绝对路径**读取。列表页摘要由 [server/internal/common/preview.go](server/internal/common/preview.go) 从 html 提取纯文本（跳过标题、图片、表格、代码块等）。
 
 改动文章内容后需重新运行 `article_converter` 才会生效。
 
 **草稿约定**：还没写完的文章，文件名以 `+` 开头（如 `+SQLite架构原理.md`），并且不登记到 `meta.yaml`。所以「md 文件未登记在 meta.yaml」的报告里出现 `+` 开头的文件是**正常的**，那是草稿，不需要去补登记。
+
+**分类配图**：`cover.svg` 统一为等距线描风格，`viewBox="0 0 400 120"`，颜色一律写成 `var(--art-*, 浅色回退值)`，变量在 [web/src/style.css](web/src/style.css) 中按深浅色各定义一组。前端用 `components/CategoryCover.vue` 请求 `/api/category/cover` 并以源码内联，**不要**改成 `<img>`，否则变量不生效、无法跟随深浅色。
 
 **裸链接自动识别**：正文里没写成 `[]()` 的链接也会渲染成可点击的 `a`。除 GFM linkify 本身覆盖的（URL 前是半角空格或行首），[server/internal/common/linkify.go](server/internal/common/linkify.go) 的 AST transformer 还补上了中文与全角标点紧贴 URL 的写法（`见https://a.com`、`（https://a.com）`）；行内代码、代码块、已有链接内部一律不动。两个有意为之的边界：不识别 `example.com` 这类既无协议也无 `www.` 的裸域名（与 `config.io`、句中的 `etc.com` 无法区分）；URL 里的 `_` / `*` 成对出现时会先被 emphasis 解析掉，这时**放弃**识别而不是生成截断的错误 href，需要链接就显式写 `[]()` 或在 URL 前留一个半角空格。外链（`http` / `https` / `ftp` 开头）由 renderer 统一补 `target="_blank" rel="noopener noreferrer"`。
 
@@ -84,8 +86,9 @@ npm run build               # 生产构建到 web/dist
   - `GET /api/article/list?page=` — 文章分页列表（page 从 0 开始）
   - `GET /api/article/recent` — 最近 `service.RecentSize`（5）篇文章，无参数无分页，首页用
   - `GET /api/article/detail?title=` — 文章详情（含 html 正文）
-  - `GET /api/category/overview` — 各分类及文章数（按文章数降序），每项附带最近更新日期 `latest_date` 与最近 `service.CategoryRecentSize`（3）篇文章 `recent`（仅标题、日期），分类页卡片用
+  - `GET /api/category/overview` — 各分类及文章数（按文章数降序，相同时按最新一篇文章的日期降序，再相同时按分类名升序），每项附带最近更新日期 `latest_date` 与最近 `service.CategoryRecentSize`（3）篇文章 `recent`（仅标题、日期），分类页卡片用
   - `GET /api/category/list?name=&page=` — 某分类下的文章分页
+  - `GET /api/category/cover?name=` — 某分类的配图，成功时直接返回 svg 文件内容（`image/svg+xml`，不套统一响应结构），失败时仍是统一响应结构的 JSON
   - `GET /api/tag/overview` — 各标签及文章数（按标签名排序：数字→字母→汉字，字母不分大小写，汉字按拼音）
   - `GET /api/tag/list?name=&page=` — 某标签下的文章分页
   - `GET /api/search/overview?keyword=` — 搜索概览，分类 / 标签 / 标题 / 正文四类各返回前 `service.OverviewSize`（5）条与命中总数

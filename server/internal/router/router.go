@@ -28,6 +28,7 @@ func New() *gin.Engine {
 	{
 		category.GET("/overview", categoryCtrl.Overview)
 		category.GET("/list", categoryCtrl.List)
+		category.GET("/cover", categoryCtrl.Cover)
 	}
 
 	tag := api.Group("/tag")
