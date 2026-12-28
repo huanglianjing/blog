@@ -54,7 +54,7 @@ defineProps({
 
 .article-link {
   display: inline-block;
-  font-size: 1.1rem;
+  font-size: 1.35rem;
   font-weight: 600;
   color: var(--text);
   text-decoration: none;

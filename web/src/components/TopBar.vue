@@ -250,12 +250,20 @@ onUnmounted(() => {
   align-items: baseline;
   gap: 0.5rem;
   min-width: 0;
+  /* 向左伸出再补回：给站点名左侧的点击区留位，免得被 overflow 裁掉 */
+  padding-left: 0.75rem;
+  margin-left: -0.75rem;
   overflow: hidden;
 }
 
-/* 行高取顶栏高度：点击区撑满且保留文字基线供面包屑对齐（不能改 flex 居中）；悬停只变色。 */
+/*
+ * 行高取顶栏高度：点击区撑满且保留文字基线供面包屑对齐（不能改 flex 居中）；
+ * 左右用 padding + 负 margin 扩大点击区而布局不变；悬停只变色。
+ */
 .brand {
   flex: none;
+  padding: 0 0.75rem;
+  margin: 0 -0.75rem;
   font-size: 1.35rem;
   font-weight: 600;
   line-height: 56px; /* 与 .topbar-inner 的 height 一致 */
@@ -298,7 +306,7 @@ onUnmounted(() => {
   gap: 0.5rem;
   min-width: 0;
   font-size: 1rem;
-  line-height: 1.4;
+  line-height: 56px; /* 与顶栏同高，让上级链接的点击区撑满上下 */
   white-space: nowrap;
 }
 
@@ -319,6 +327,7 @@ onUnmounted(() => {
   flex: none;
   color: var(--text-muted);
   user-select: none;
+  pointer-events: none; /* 让相邻链接伸到分隔符下的点击区生效 */
 }
 
 /* 各级都可压缩，超长（如很长的文章名）用省略号收尾 */
@@ -328,8 +337,13 @@ onUnmounted(() => {
   text-overflow: ellipsis;
 }
 
-/* 上级浅色常规、当前页深色加粗；悬停只变色。 */
+/*
+ * 上级浅色常规、当前页深色加粗；悬停只变色。
+ * 点击区同导航链接向左右伸出；上方另伸 4px，补上基线对齐使面包屑略微下移留出的空隙。
+ */
 a.crumb {
+  padding: 4px 0.75rem 0;
+  margin: -4px -0.75rem 0;
   color: var(--text-secondary);
   font-weight: 400;
   text-decoration: none;
@@ -410,11 +424,13 @@ a.crumb:hover {
   font-weight: 600;
 }
 
-/* 主题切换按钮：与搜索图标同规格的纯图标按钮 */
+/* 主题切换按钮：与搜索图标同规格的纯图标按钮，点击区与导航链接一致 */
 .theme-btn {
   display: flex;
   align-items: center;
-  padding: 0;
+  align-self: stretch;
+  padding: 0 0.75rem;
+  margin: 0 -0.75rem;
   border: none;
   background: none;
   color: var(--text-secondary);
@@ -429,13 +445,14 @@ a.crumb:hover {
 .search {
   position: relative; /* 快捷键提示的定位参照 */
   display: flex;
-  align-items: center;
+  align-self: stretch;
 }
 
 .search-btn {
   display: flex;
   align-items: center;
-  padding: 0;
+  padding: 0 0.75rem;
+  margin: 0 -0.75rem;
   border: none;
   background: none;
   color: var(--text-secondary);
@@ -450,7 +467,7 @@ a.crumb:hover {
 /* 悬停一秒后显示提示，移开鼠标立即隐藏；搜索浮层打开时按钮不可交互，悬停自然失效。 */
 .search-tip {
   position: absolute;
-  top: calc(100% + 0.75rem);
+  top: calc(50% + 9px + 0.75rem); /* 从图标（高 18px）下缘算起 */
   right: 0;
   z-index: 3;
   padding: 0.4rem 0.6rem;
@@ -492,9 +509,14 @@ a.crumb:hover {
     gap: 1rem;
   }
 
-  .nav-link {
+  .nav-link,
+  .theme-btn,
+  .search-btn {
     padding: 0 0.5rem;
     margin: 0 -0.5rem; /* 随 gap 收紧到 1rem，各伸出一半 */
+  }
+
+  .nav-link {
     font-size: 1rem;
   }
 

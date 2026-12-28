@@ -6,7 +6,7 @@ import hljs from 'highlight.js/lib/common'
 import 'highlight.js/styles/vs.css'
 import '../assets/hljs-dark.css'
 import { renderMermaid } from '../mermaid'
-import { smoothScrollTo, stopScroll } from '../smoothScroll'
+import { INTERRUPT_EVENTS, isScrolling, smoothScrollTo, stopScroll } from '../smoothScroll'
 import { theme } from '../theme'
 
 const route = useRoute()
@@ -22,11 +22,16 @@ const showBackTop = ref(false)
 const tocOpen = ref(false)
 const tocRef = ref(null)
 const tocButtonRef = ref(null)
+const tocListRef = ref(null)
+// 当前章节左侧竖线的位置与高度（px），见 updateTocIndicator；为 null 时不渲染。
+const tocIndicator = ref(null)
 // 目录按钮距视口顶部的距离，见 updateTocButtonTop。
 const tocButtonTop = ref(0)
 
 let headingElements = []
 let scrollFrame = 0
+// 跳转的目标标题，用户自行操作前一直保持对齐，见 keepTargetAligned。
+let targetHeading = null
 
 // 复制按钮的两个图标：默认双层方框，复制成功后切换为对勾（由 .copied 控制显隐）。
 const COPY_ICON_SVG = `
@@ -41,6 +46,7 @@ const CHECK_ICON_SVG = `
 
 async function fetchDetail(title) {
   stopScroll()
+  clearTargetHeading()
   loading.value = true
   error.value = ''
   detail.value = null
@@ -206,17 +212,40 @@ async function handleCopyClick(e) {
   }, 1500)
 }
 
+// 标题滚动到位时的页面纵向位置，与 scrollIntoView 一致，扣除为吸顶栏预留的 scroll-margin-top。
+function headingScrollTop(el) {
+  const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0
+  return el.getBoundingClientRect().top + window.scrollY - margin
+}
+
+function clearTargetHeading() {
+  targetHeading = null
+}
+
+// 到达目标标题后，上方的图片、mermaid 图可能才加载完并把标题推走，正文高度变化时重新对齐。
+// 滚动途中不处理，smoothScrollTo 自己会逐帧更新终点。
+function keepTargetAligned() {
+  if (!targetHeading || isScrolling()) return
+  window.scrollTo(0, headingScrollTop(targetHeading))
+}
+
+const bodyResizeObserver = new ResizeObserver(keepTargetAligned)
+watch(bodyRef, (el) => {
+  bodyResizeObserver.disconnect()
+  if (el) bodyResizeObserver.observe(el)
+})
+
 // 点击目录项，平滑滚动到对应标题。
 function scrollTo(id, smooth = true) {
   const el = document.getElementById(id)
   if (!el) return
 
-  activeHeadingId.value = id
+  targetHeading = el
   if (smooth) {
-    // 与 scrollIntoView 一致，扣除为吸顶栏预留的 scroll-margin-top。
-    const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0
-    smoothScrollTo(el.getBoundingClientRect().top + window.scrollY - margin)
+    // 不在此处预先高亮目标：滚动途中 updateActiveHeading 会按实际位置改回去，目录项会闪一下加粗。
+    smoothScrollTo(() => headingScrollTop(el))
   } else {
+    activeHeadingId.value = id
     el.scrollIntoView({ block: 'start' })
   }
   window.history.replaceState(null, '', `#${encodeURIComponent(id)}`)
@@ -264,6 +293,21 @@ function updateActiveHeading() {
   activeHeadingId.value = current.id
 }
 
+// 让竖线对齐当前目录项，位移动画由 CSS transition 完成。
+function updateTocIndicator() {
+  const active = tocListRef.value?.querySelector('a.active')
+  tocIndicator.value = active ? { top: active.offsetTop, height: active.offsetHeight } : null
+}
+
+// 屏宽变化、长标题折行都会改变目录项的位置，需重新对齐。
+const tocResizeObserver = new ResizeObserver(updateTocIndicator)
+watch(tocListRef, (el) => {
+  tocResizeObserver.disconnect()
+  if (el) tocResizeObserver.observe(el)
+})
+// 等 active 类名更新到 DOM 后再测量。
+watch([activeHeadingId, toc], updateTocIndicator, { flush: 'post' })
+
 function handleScroll() {
   if (scrollFrame) return
   scrollFrame = window.requestAnimationFrame(() => {
@@ -276,14 +320,20 @@ function handleScroll() {
 
 // 平滑滚动回页面顶部。
 function scrollToTop() {
-  smoothScrollTo(0)
+  clearTargetHeading()
+  smoothScrollTo(() => 0)
 }
 
 window.addEventListener('scroll', handleScroll, { passive: true })
 window.addEventListener('resize', updateTocButtonTop)
+// 用户一有操作就不再校正位置，避免与其抢滚动条。
+INTERRUPT_EVENTS.forEach((e) => window.addEventListener(e, clearTargetHeading, { passive: true }))
 
 onBeforeUnmount(() => {
   stopScroll()
+  tocResizeObserver.disconnect()
+  bodyResizeObserver.disconnect()
+  INTERRUPT_EVENTS.forEach((e) => window.removeEventListener(e, clearTargetHeading))
   window.removeEventListener('scroll', handleScroll)
   window.removeEventListener('resize', updateTocButtonTop)
   if (scrollFrame) window.cancelAnimationFrame(scrollFrame)
@@ -352,7 +402,16 @@ watch(theme, () => renderMermaid(bodyRef.value))
       >
         <nav class="toc-inner" aria-label="文章目录">
           <p class="toc-title">目录</p>
-          <ul class="toc-list">
+          <ul ref="tocListRef" class="toc-list">
+            <li
+              v-if="tocIndicator"
+              class="toc-indicator"
+              aria-hidden="true"
+              :style="{
+                height: `${tocIndicator.height}px`,
+                transform: `translateY(${tocIndicator.top}px)`,
+              }"
+            ></li>
             <li
               v-for="item in toc"
               :key="item.id"
@@ -540,19 +599,36 @@ watch(theme, () => renderMermaid(bodyRef.value))
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  transition: color 0.2s ease, border-color 0.2s ease;
+  transition: color 0.2s ease;
+}
+
+/* 当前章节左侧的竖线：整个目录共用一条，切换章节时平移过去。
+   纵向以 .toc 为定位基准（与 offsetTop 一致），横向不设 left，留在列表左边框处。
+   .toc-list 不要设 position，否则两者的基准都会变。 */
+.toc-indicator {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--accent);
+  pointer-events: none;
+  transition: transform 0.3s ease-out, height 0.3s ease-out;
 }
 
 .toc-item a:hover {
   color: var(--accent);
-  border-left-color: var(--border-hover);
 }
 
-/* 当前章节：文字与左侧竖线都常亮主题色 */
+/* 按下时加粗作为点击反馈，松开即恢复 */
+.toc-item a:active {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* 当前章节：文字常亮主题色，左侧竖线见 .toc-indicator */
 .toc-item a.active {
   color: var(--accent);
   font-weight: 600;
-  border-left-color: var(--accent);
 }
 
 /* 按标题级别缩进 */
@@ -651,6 +727,12 @@ watch(theme, () => renderMermaid(bodyRef.value))
   .toc-btn:focus-visible {
     color: var(--accent);
     border-color: var(--accent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toc-indicator {
+    transition: none;
   }
 }
 
