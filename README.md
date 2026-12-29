@@ -107,13 +107,31 @@ server {
     location = /sitemap.xml {
         alias /root/data/sitemap.xml;
     }
+
+    gzip            on;
+    gzip_vary       on;
+    gzip_comp_level 6;
+    gzip_min_length 1024;
+    gzip_types      text/css text/plain text/xml application/javascript text/javascript
+                    application/json application/xml image/svg+xml
+                    model/gltf-binary application/octet-stream;
+
+    location /assets/ {
+        try_files $uri =404;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        add_header Strict-Transport-Security "max-age=31536000" always;
+    }
+    location = /index.html {
+        add_header Cache-Control "no-cache";
+        add_header Strict-Transport-Security "max-age=31536000" always;
+    }
     location / {
         try_files $uri $uri/ /index.html;
     }
 }
 ```
 
-初次部署需要重新加载 Nginx 配置
+初次部署或修改配置后，需要重新加载 Nginx 配置
 
 ```bash
 nginx -t

@@ -119,16 +119,31 @@ watch(targetText, () => {
 // 彩蛋：在首页按住站点名 2 秒，它会变成蒙多医生（见 components/MundoPet.vue）。
 const BRAND = [...'MOONDO']
 const HOLD_MS = 2000 // 改动时同步调整样式里 .brand.charging .letter 的变色节奏
-// 按住超过这么久才开始下载模型，普通点击不浪费流量。
-const PRELOAD_MS = 300
+// 鼠标在站点名上停留这么久就提前下载模型，只是路过则不下；按下时立即下载。
+const PRELOAD_MS = 150
 const isHome = computed(() => route.path === '/')
 let holdTimer = 0
 let preloadTimer = 0
 
+function preload() {
+  loadMundo().catch(() => {}) // 失败由 onHoldDone 处理，下次会重试
+}
+
+function onBrandEnter(e) {
+  if (!isHome.value || stage.value !== 'text' || e.pointerType !== 'mouse') return
+  window.clearTimeout(preloadTimer)
+  preloadTimer = window.setTimeout(preload, PRELOAD_MS)
+}
+
+function onBrandLeave() {
+  window.clearTimeout(preloadTimer)
+  cancelHold()
+}
+
 function onBrandDown(e) {
   if (!isHome.value || stage.value !== 'text' || !e.isPrimary || e.button !== 0) return
   stage.value = 'charging'
-  preloadTimer = window.setTimeout(() => loadMundo().catch(() => {}), PRELOAD_MS)
+  preload()
   holdTimer = window.setTimeout(onHoldDone, HOLD_MS)
 }
 
@@ -136,7 +151,6 @@ function onBrandDown(e) {
 function cancelHold() {
   if (!holdTimer) return
   window.clearTimeout(holdTimer)
-  window.clearTimeout(preloadTimer)
   holdTimer = 0
   stage.value = 'text'
 }
@@ -210,7 +224,7 @@ onMounted(() => {
 onUnmounted(() => {
   document.removeEventListener('keydown', onSearchShortcut)
   stopTimer()
-  cancelHold()
+  onBrandLeave()
 })
 </script>
 
@@ -226,7 +240,8 @@ onUnmounted(() => {
           aria-label="MOONDO"
           @pointerdown="onBrandDown"
           @pointerup="cancelHold"
-          @pointerleave="cancelHold"
+          @pointerenter="onBrandEnter"
+          @pointerleave="onBrandLeave"
           @pointercancel="cancelHold"
           @contextmenu="onBrandContextMenu"
           @dragstart="onBrandDragStart"

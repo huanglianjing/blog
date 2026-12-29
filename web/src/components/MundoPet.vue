@@ -5,6 +5,10 @@ import { letterRects, measureLetters, brandEl, dragging, overBrand, reset } from
 
 const TOPBAR = 56
 const ROAM = 5 // 活动半径（模型单位），桌面上约 200px
+const CORNER = 4 // 左侧没有空白时，左上角活动区的边长（模型单位）
+// 每到一处停留的秒数范围，期间原地做动作
+const STAY_MIN = 10
+const STAY_MAX = 30
 const DRAG_THRESHOLD = 5
 const DOUBLE_TAP_MS = 350
 const PIXEL = 2 // 像素风里一个大像素的边长（CSS 像素）
@@ -74,14 +78,18 @@ let squash = 1
 let tilt = 0
 let tiltSpeed = 0
 
-// 行为：'busy' 变身中，'show' 播放队列，'run' 跑向 goal，'held' 被拎着，'fall' 松手下落。
+// 行为：'busy' 变身中，'show' 播放队列，'run' 跑向 goal，'held' 被拎着，'fall' 松手下落，'leap' 出场跳落。
 let mode = 'busy'
 let queue = []
 let remaining = 0
+let stay = 0 // 在当前位置还要停留的秒数
+let lastShow = null
 let runScale = 1
 const goal = { x: 0, y: 0 }
-// 活动中心：出场的位置，被拖走后改为放下的位置，平时只在它附近走动。
-const base = { x: 0, y: 0 }
+// 活动中心：被拖走后为放下的位置，只在它附近走动；没被拖过时为 null，活动区由 homeArea 决定。
+let base = null
+// 出场时从站点名跳到活动区的过程
+const leap = { x: 0, y: 0, toX: 0, toY: 0, t: 0 }
 let grab = null
 let lastTap = 0
 
@@ -103,11 +111,46 @@ function clampPos(p) {
   p.y = clamp(p.y, b.top, b.bottom)
 }
 
-/** 把当前位置设为新的活动中心。 */
-function settleHere() {
-  base.x = pos.x
-  base.y = pos.y
-  clampPos(base)
+/**
+ * 出场后的初始活动区（脚底坐标范围），始终在顶栏以下：
+ * 主体左侧有空白就待在空白里，不踩到主体；放不下（手机、窄窗口）则待在左上角一小块。
+ * 每次起跑时现量，切换页面、缩放窗口后自然跟着变。
+ */
+function homeArea() {
+  const b = bounds()
+  // 上方多留些，免得挥起的刀伸到顶栏上
+  const top = Math.min(b.bottom, TOPBAR + unit * 3.4)
+  const content = document.querySelector('main > *')?.getBoundingClientRect().left ?? 0
+  if (content >= unit * 2.6) {
+    // 右侧同样留出挥刀的余量；空白太宽时只用靠近主体的一段
+    const right = Math.max(b.left, content - unit * 2.1)
+    return {
+      left: Math.max(b.left, right - unit * ROAM * 2),
+      right,
+      top,
+      bottom: Math.min(b.bottom, top + unit * ROAM * 2),
+    }
+  }
+  return {
+    left: b.left,
+    right: clamp(b.left + unit * CORNER, b.left, b.right),
+    top,
+    bottom: Math.min(b.bottom, top + unit * CORNER),
+  }
+}
+
+/** 当前活动区；r 为圆形半径，初始活动区是矩形、没有 r。 */
+function roamArea() {
+  if (!base) return homeArea()
+  const b = bounds()
+  const r = unit * ROAM
+  return {
+    left: Math.max(b.left, base.x - r),
+    right: Math.min(b.right, base.x + r),
+    top: Math.max(b.top, base.y - r),
+    bottom: Math.min(b.bottom, base.y + r),
+    r,
+  }
 }
 
 function onResize() {
@@ -123,9 +166,9 @@ function onResize() {
     scene.resize(size)
   }
   canvasRef.value.style.width = canvasRef.value.style.height = `${size}px`
-  if (mode !== 'held') clampPos(pos)
+  if (mode !== 'held' && mode !== 'leap') clampPos(pos)
   clampPos(goal)
-  clampPos(base)
+  if (base) clampPos(base)
 }
 
 function show(steps) {
@@ -141,43 +184,55 @@ function nextStep() {
 }
 
 function run() {
-  const b = bounds()
-  const r = unit * ROAM
-  const left = Math.max(b.left, base.x - r)
-  const right = Math.min(b.right, base.x + r)
-  const top = Math.max(b.top, base.y - r)
-  const bottom = Math.min(b.bottom, base.y + r)
-  // 在活动圈内挑落点，多试几次尽量选远一点的，免得原地小碎步；实在没有合适的就回到中心。
-  goal.x = base.x
-  goal.y = base.y
+  const { left, right, top, bottom, r } = roamArea()
+  const size = r ? r * 2 : Math.hypot(right - left, bottom - top)
+  // 在活动区内挑落点，多试几次尽量选远一点的，免得原地小碎步；实在没有合适的就回到中心。
+  goal.x = base ? base.x : (left + right) / 2
+  goal.y = base ? base.y : (top + bottom) / 2
   for (let i = 0; i < 12; i++) {
     const x = left + Math.random() * Math.max(0, right - left)
     const y = top + Math.random() * Math.max(0, bottom - top)
-    if (Math.hypot(x - base.x, y - base.y) > r) continue
+    if (r && Math.hypot(x - base.x, y - base.y) > r) continue
     goal.x = x
     goal.y = y
-    if (Math.hypot(x - pos.x, y - pos.y) > r * 0.6) break
+    if (Math.hypot(x - pos.x, y - pos.y) > size * 0.3) break
   }
   // 路程太短时冲刺刚起步就停，看着别扭
-  const sprint = Math.hypot(goal.x - pos.x, goal.y - pos.y) > r * 0.8 && Math.random() < 0.3
+  const sprint = Math.hypot(goal.x - pos.x, goal.y - pos.y) > unit * 4 && Math.random() < 0.3
   mode = 'run'
   runScale = sprint ? 1.7 : 1
   scene.play(sprint ? 'Run_Homeguard' : 'Run_0', { loops: Infinity, speed: sprint ? 1.3 : 1 })
 }
 
-function decide(previous) {
-  const r = Math.random()
-  if (previous === 'run' ? r < 0.45 : r < 0.9) run()
-  else if (r < 0.95) show(pick(SHOWS))
-  else show([['idleFix', 1]])
+/** 重新计时：在当前位置再停留一段时间。 */
+function linger() {
+  stay = STAY_MIN + Math.random() * (STAY_MAX - STAY_MIN)
+}
+
+/** 停留时间没用完就接着表演，用完了才走向下一个地方。 */
+function decide() {
+  if (stay <= 0.05) {
+    run()
+    return
+  }
+  // 只挑剩余时间内演得完的动作，且不与上一个重复；偶尔或演不完时就站着歇会儿
+  const fits = SHOWS.filter((steps) => steps !== lastShow && scene.duration(steps) <= stay + 0.2)
+  if (fits.length && Math.random() < 0.85) {
+    lastShow = pick(fits)
+    show(lastShow)
+  } else {
+    show([['idleFix', Infinity]])
+    remaining = fits.length ? Math.min(stay, 1.5) : stay
+  }
 }
 
 function update(dt) {
   if (mode === 'show') {
     remaining -= dt
+    stay -= dt
     if (remaining <= 0) {
       if (queue.length) nextStep()
-      else decide('show')
+      else decide()
     }
   } else if (mode === 'run') {
     const dx = goal.x - pos.x
@@ -185,13 +240,26 @@ function update(dt) {
     const dist = Math.hypot(dx, dy)
     const step = RUN_SPEED * runScale * unit * dt
     if (dist <= step + 1) {
-      decide('run')
+      linger()
+      decide()
     } else {
       wantHeading = Math.atan2(dx, dy)
       // 还没转过身时先慢下来，避免侧着或倒着滑行。
       const facing = Math.max(0, Math.cos(wantHeading - heading))
       pos.x += (dx / dist) * step * facing
       pos.y += (dy / dist) * step * facing
+    }
+  } else if (mode === 'leap') {
+    leap.t += dt
+    // 先在站点名处停一下，让爆开的动画看得清，再跳出去
+    const t = clamp((leap.t - 0.4) / 0.6, 0, 1)
+    pos.x = leap.x + (leap.toX - leap.x) * t
+    pos.y = leap.y + (leap.toY - leap.y) * t
+    lift = unit * 4 * t * (1 - t)
+    if (t === 1) {
+      squash = 0.72
+      linger()
+      show([['Laugh', 1]])
     }
   } else if (mode === 'held') {
     lift += (unit * 0.45 - lift) * Math.min(1, dt * 12)
@@ -201,6 +269,7 @@ function update(dt) {
     if (lift <= 0) {
       lift = 0
       squash = 0.72
+      linger()
       show([['Stunned', 1], ...pick(REACTIONS)])
     }
   }
@@ -284,12 +353,13 @@ function onUp(e) {
   const { moved } = grab
   grab = null
   if (!moved) {
-    if (e.type !== 'pointerup') return
+    if (e.type !== 'pointerup' || mode === 'leap') return
     if (SWITCHABLE && e.timeStamp - lastTap < DOUBLE_TAP_MS) {
       lastTap = 0
       switchLook()
     } else {
       lastTap = e.timeStamp
+      linger()
       show(pick(REACTIONS))
     }
     return
@@ -303,7 +373,7 @@ function onUp(e) {
   }
   const { x, y } = pos
   clampPos(pos)
-  settleHere()
+  base = { ...pos }
   // 被拉回范围内时把位移折算成离地高度，看起来是掉下来而不是瞬移。
   if (x === pos.x) lift = Math.max(0, lift + pos.y - y)
   fallSpeed = 0
@@ -352,11 +422,23 @@ function puff(x, y) {
 const at = (x, y, scale, rotate = 0) =>
   `translate(${x}px, ${y}px) translate(-50%, -50%) rotate(${rotate}deg) scale(${scale})`
 
-/** 出场：站点名原地炸开，字母碎片四散落下，蒙多同时从中蹦出来。 */
+/** 从站点名跳到活动区里最近的一处，稍微往里一点，不紧贴顶栏。 */
+function startLeap() {
+  const area = homeArea()
+  leap.x = pos.x
+  leap.y = pos.y
+  leap.toX = clamp(pos.x, area.left, area.right)
+  leap.toY = area.top + (area.bottom - area.top) * 0.25
+  leap.t = 0
+  mode = 'leap'
+  scene.play('KnockUp', { loops: Infinity, speed: 1.6 })
+}
+
+/** 出场：站点名原地炸开，字母碎片四散落下，蒙多同时从中蹦出来，再跳进活动区。 */
 async function transformIn() {
   const { x, y } = brandCenter()
   puff(x, y)
-  show([['Laugh', 1]])
+  startLeap()
   wantHeading = 0
   shadowRef.value.style.opacity = 1
   canvasRef.value.style.opacity = 1
@@ -453,10 +535,9 @@ onMounted(() => {
     return
   }
   onResize()
-  // 就在站点名的位置现身：头顶略低于视口上缘，身体盖住站点名（之后跑动时才受活动范围约束）
+  // 就在站点名的位置现身：头顶略低于视口上缘，身体盖住站点名，随后跳进活动区
   pos.x = Math.max(brandCenter().x, unit * 1.2)
   pos.y = unit * 2.65
-  settleHere()
   scene.play('idleFix', { loops: Infinity })
   window.addEventListener('resize', onResize)
   last = performance.now()

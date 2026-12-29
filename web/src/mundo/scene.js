@@ -10,7 +10,6 @@ import {
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { createPixelPass } from './pixel.js'
-import modelUrl from '../assets/mundo/mundo.glb?url'
 
 // 画布取景范围（模型单位，蒙多身高约 2.3）：四周留足挥刀的余量，否则刀会被画布边缘裁掉。
 export const VIEW = { half: 3.1, top: 4.7, bottom: -1.5 }
@@ -24,9 +23,9 @@ const PIXEL_TURN = Math.PI / 4
 
 let model = null
 
-export async function loadModel() {
-  model ??= await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(modelUrl)
-  return model
+/** 解析下载好的 glb，须在 createScene 之前完成。 */
+export async function parseModel(data) {
+  model = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(data, '')
 }
 
 /** 创建蒙多的渲染场景；脚底原点固定在画布内 VIEW 决定的位置，位移由外部移动画布完成。 */
@@ -55,6 +54,13 @@ export function createScene(canvas) {
   let pending = 0
 
   return {
+    /** 一串 [动画名, 循环次数] 依次播完所需秒数。 */
+    duration(steps) {
+      return steps.reduce(
+        (sum, [name, loops]) => sum + model.animations.find((a) => a.name === name).duration * loops,
+        0,
+      )
+    },
     /** 切到某段动画，返回播完所需秒数；loops 为 Infinity 时一直循环。 */
     play(name, { loops = 1, speed = 1, fade = 0.2 } = {}) {
       const clip = model.animations.find((a) => a.name === name)
