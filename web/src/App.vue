@@ -1,5 +1,10 @@
 <script setup>
+import { defineAsyncComponent } from 'vue'
 import TopBar from './components/TopBar.vue'
+import { stage } from './mundo/state'
+
+// 彩蛋组件连同 three 单独分包，触发时才加载
+const MundoPet = defineAsyncComponent(() => import('./components/MundoPet.vue'))
 </script>
 
 <template>
@@ -32,6 +37,7 @@ import TopBar from './components/TopBar.vue'
         >粤公网安备 44030402004549号</a
       >
     </footer>
+    <MundoPet v-if="stage === 'out'" />
   </div>
 </template>
 

@@ -71,6 +71,9 @@
   --link: var(--accent);
   --link-hover: var(--accent-hover);
 
+  /* 长按站点名彩蛋（蒙多医生）的紫色 */
+  --mundo: #7a4a9e;
+
   --error: #c0392b;
   --mark-bg: #fff3b0;
 
@@ -143,6 +146,8 @@
   --border-subtle: #2e343b;
   --border-strong: #434b55;
   --border-hover: #5c6673;
+
+  --mundo: #b188d6;
 
   --error: #ff7b72;
   --mark-bg: #5c4d00;

@@ -2,6 +2,8 @@
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { theme, toggleTheme } from '../theme'
+import { stage, brandEl, dragging, overBrand, letterRects, measureLetters, reset } from '../mundo/state'
+import { loadMundo } from '../mundo/load'
 import ThemeIcon from './ThemeIcon.vue'
 import SearchDialog from './SearchDialog.vue'
 import {
@@ -114,6 +116,56 @@ watch(targetText, () => {
   animate(target.value)
 })
 
+// 彩蛋：在首页按住站点名 2 秒，它会变成蒙多医生（见 components/MundoPet.vue）。
+const BRAND = [...'MOONDO']
+const HOLD_MS = 2000 // 改动时同步调整样式里 .brand.charging .letter 的变色节奏
+// 按住超过这么久才开始下载模型，普通点击不浪费流量。
+const PRELOAD_MS = 300
+const isHome = computed(() => route.path === '/')
+let holdTimer = 0
+let preloadTimer = 0
+
+function onBrandDown(e) {
+  if (!isHome.value || stage.value !== 'text' || !e.isPrimary || e.button !== 0) return
+  stage.value = 'charging'
+  preloadTimer = window.setTimeout(() => loadMundo().catch(() => {}), PRELOAD_MS)
+  holdTimer = window.setTimeout(onHoldDone, HOLD_MS)
+}
+
+// 没按满 2 秒就松手或移开：取消。按满之后 holdTimer 已清零，松手不再影响后续变身。
+function cancelHold() {
+  if (!holdTimer) return
+  window.clearTimeout(holdTimer)
+  window.clearTimeout(preloadTimer)
+  holdTimer = 0
+  stage.value = 'text'
+}
+
+async function onHoldDone() {
+  holdTimer = 0
+  try {
+    // 网速慢时字母会继续抖着等模型下完
+    await loadMundo()
+    letterRects.value = measureLetters()
+    stage.value = 'out'
+  } catch (err) {
+    console.warn('蒙多加载失败', err)
+    reset()
+  }
+}
+
+// 蓄力时屏蔽触屏长按弹出的链接菜单
+function onBrandContextMenu(e) {
+  if (stage.value === 'charging') e.preventDefault()
+}
+
+// 首页上按住后轻微移动会触发链接的原生拖拽，从而打断长按
+function onBrandDragStart(e) {
+  if (isHome.value) e.preventDefault()
+}
+
+watch(isHome, cancelHold)
+
 // 搜索浮层，图标按钮与快捷键都通过它暴露的 show / close 控制。
 const searchDialogRef = ref(null)
 
@@ -158,6 +210,7 @@ onMounted(() => {
 onUnmounted(() => {
   document.removeEventListener('keydown', onSearchShortcut)
   stopTimer()
+  cancelHold()
 })
 </script>
 
@@ -165,7 +218,20 @@ onUnmounted(() => {
   <header class="topbar">
     <nav class="topbar-inner">
       <div class="brand-area">
-        <RouterLink class="brand" to="/">MOONDO</RouterLink>
+        <RouterLink
+          :ref="(c) => (brandEl = c?.$el ?? null)"
+          class="brand"
+          :class="[stage, { 'drop-hint': dragging, 'drop-over': overBrand }]"
+          to="/"
+          aria-label="MOONDO"
+          @pointerdown="onBrandDown"
+          @pointerup="cancelHold"
+          @pointerleave="cancelHold"
+          @pointercancel="cancelHold"
+          @contextmenu="onBrandContextMenu"
+          @dragstart="onBrandDragStart"
+          ><span v-for="(char, i) in BRAND" :key="i" class="letter" :style="{ '--i': i }">{{ char }}</span></RouterLink
+        >
         <!--
           面包屑：站点名之后的各级，末级为当前页不带链接。
           逐字打出，中间态对读屏软件隐藏，另给一段完整文本（.sr-only）供其朗读。
@@ -273,7 +339,7 @@ onUnmounted(() => {
   transition: color 0.2s ease;
 }
 
-/* 已在首页时点它没有效果，不给悬停反馈 */
+/* 已在首页时点它没有效果，不变色（悬停时的抖动是彩蛋提示，见 .letter） */
 .brand:not(.router-link-exact-active):hover {
   color: var(--brand-text-hover);
 }
@@ -281,12 +347,70 @@ onUnmounted(() => {
 /*
  * 已在首页时不呈现为可点：直接用悬停色常亮、指针保持箭头、文字不可选中。
  * 不用 pointer-events: none：那样鼠标事件会落到下层，反而能从这里拖选文字，
- * 也没法把链接拖到新标签页。点击本身无需拦截——导航到当前路由时 vue-router 什么也不做。
+ * 长按彩蛋也收不到事件。点击本身无需拦截——导航到当前路由时 vue-router 什么也不做。
+ * 关掉触屏的平移与长按菜单，否则手指稍有抖动就会打断长按。
  */
 .brand.router-link-exact-active {
   color: var(--brand-text-hover);
   cursor: default;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+}
+
+/* 彩蛋：首页上鼠标移到站点名，字母就开始抖；按住则抖得更凶，并在 2 秒内逐个染紫，兼作进度提示；松手很快褪回原色 */
+.letter {
+  transition: color 0.2s ease;
+}
+
+.brand.charging .letter {
+  --shake: 1.7;
+  display: inline-block; /* transform 对行内元素无效 */
+  color: var(--mundo);
+  transition: color 0.4s ease calc(var(--i) * 0.32s);
+  animation: brand-shake 0.16s linear calc(var(--i) * -0.07s) infinite alternate;
+}
+
+/* 触屏没有悬停，点过之后会残留 :hover，故只对鼠标设备生效 */
+@media (hover: hover) {
+  .brand.text.router-link-exact-active:hover .letter {
+    display: inline-block;
+    animation: brand-shake 0.16s linear calc(var(--i) * -0.07s) infinite alternate;
+  }
+}
+
+@keyframes brand-shake {
+  from {
+    transform: translate(calc(var(--shake, 1) * -0.5px), calc(var(--shake, 1) * 0.6px))
+      rotate(calc(var(--shake, 1) * -4deg));
+  }
+  to {
+    transform: translate(calc(var(--shake, 1) * 0.5px), calc(var(--shake, 1) * -0.6px))
+      rotate(calc(var(--shake, 1) * 4deg));
+  }
+}
+
+/* 蒙多在外面时原位只留淡淡的字影，仍可点击回首页；拖着他时提示可以放回这里 */
+.brand.out .letter {
+  opacity: 0.22;
+  transition: opacity 0.2s ease, color 0.2s ease;
+}
+
+.brand.out.drop-hint .letter {
+  opacity: 0.55;
+  color: var(--mundo);
+}
+
+.brand.out.drop-over .letter {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand.charging .letter,
+  .brand.text.router-link-exact-active:hover .letter {
+    animation: none;
+  }
 }
 
 /*
