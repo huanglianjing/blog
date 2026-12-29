@@ -19,14 +19,20 @@
   /* 搜索浮层：浅色与页面同色，深色比页面浅一档 */
   --bg-search: var(--bg);
 
-  /* 分类配图（各分类的 cover.svg）用色：底、亮面、暗面、线条、点缀、辅助绿、屏幕等深色块 */
+  /* 分类配图（各分类的 cover.svg）用色：底、亮面、暗面、线条、辅助灰绿、屏幕等深色块，
+   * 其后是几种强调色，accent 即主题橙，其余与它浓淡相近，换色时保持这一点。 */
   --art-bg: #ece6da;
   --art-paper: #faf7f0;
   --art-sand: #d6cab4;
   --art-ink: #5a4f45;
-  --art-accent: var(--accent);
   --art-olive: #8a9276;
   --art-deep: #4a4038;
+  --art-accent: var(--accent);
+  --art-green: #54814b;
+  --art-blue: #35719c;
+  --art-teal: #2b8079;
+  --art-yellow: #c08f2c;
+  --art-plum: #8e4c74;
 
   /*
    * 主题色（陶土橙）：链接、按钮等可交互元素的悬停 / 当前态。
@@ -108,6 +114,11 @@
   --art-ink: #a3abb5;
   --art-olive: #71806c;
   --art-deep: #171b20;
+  --art-green: #82b378;
+  --art-blue: #6ca7d3;
+  --art-teal: #58b3a9;
+  --art-yellow: #dcb255;
+  --art-plum: #c986ac;
 
   --bg-search: var(--bg-elevated);
 
