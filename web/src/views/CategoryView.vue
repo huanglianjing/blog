@@ -76,7 +76,7 @@ onMounted(fetchCategories)
 }
 
 .content {
-  max-width: 800px;
+  max-width: var(--page-width);
   margin: 0 auto;
   padding: 2rem 1.5rem;
 }
@@ -96,9 +96,15 @@ onMounted(fetchCategories)
   margin: 0;
   padding: 0;
   display: grid;
-  /* 宽屏固定两列，窄屏（与标签页同一断点）退为单列。 */
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* 宽屏三列，中等宽度两列，窄屏（与标签页同一断点）退为单列。 */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem;
+}
+
+@media (max-width: 960px) {
+  .category-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 600px) {

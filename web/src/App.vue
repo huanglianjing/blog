@@ -54,9 +54,9 @@ const MundoPet = defineAsyncComponent(() => import('./components/MundoPet.vue'))
   align-items: center;
   justify-content: center;
   gap: 0.25rem 1.25rem;
-  /* 与顶栏内容区同宽（960px 减去左右内边距） */
-  width: calc(100% - 2rem);
-  max-width: calc(960px - 2rem);
+  /* 与顶栏内容区同宽（--page-width 减去左右内边距） */
+  width: calc(100% - 3rem);
+  max-width: calc(var(--page-width) - 3rem);
   margin: 0 auto;
   padding: 0.75rem 0;
   background: var(--bg);

@@ -1,7 +1,7 @@
 <script setup>
 import HighlightText from './HighlightText.vue'
 
-// 文章列表，各列表页与首页共用；keyword 仅搜索结果传入，用于高亮。
+// 文章列表，各列表页共用（首页「最近的文章」另有样式）；keyword 仅搜索结果传入，用于高亮。
 defineProps({
   articles: { type: Array, required: true },
   keyword: { type: String, default: '' },

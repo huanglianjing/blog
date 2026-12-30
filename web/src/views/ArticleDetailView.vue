@@ -545,7 +545,7 @@ watch(theme, () => renderMermaid(bodyRef.value))
 .layout {
   display: flex;
   gap: 2rem;
-  max-width: 1100px;
+  max-width: var(--page-width);
   margin: 0 auto;
   padding: 2rem 1.5rem;
   align-items: flex-start;

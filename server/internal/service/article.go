@@ -51,11 +51,16 @@ func (s *ArticleService) List(page int) (*ArticleListResult, error) {
 
 // ArticleRecentResult 是 Recent 接口的返回结构。
 type ArticleRecentResult struct {
-	List []model.Article `json:"list"`
+	List  []model.Article `json:"list"`
+	Total int64           `json:"total"` // 全部文章数，首页「全部 N 篇」入口用
 }
 
-// Recent 返回最近 RecentSize 篇文章（日期倒序），供首页展示，不分页。
+// Recent 返回最近 RecentSize 篇文章（日期倒序）与全部文章数，供首页展示，不分页。
 func (s *ArticleService) Recent() (*ArticleRecentResult, error) {
+	total, err := model.CountArticles()
+	if err != nil {
+		return nil, err
+	}
 	articles, err := model.ListArticles(0, RecentSize)
 	if err != nil {
 		return nil, err
@@ -63,7 +68,7 @@ func (s *ArticleService) Recent() (*ArticleRecentResult, error) {
 	if err := s.enrichArticles(articles); err != nil {
 		return nil, err
 	}
-	return &ArticleRecentResult{List: articles}, nil
+	return &ArticleRecentResult{List: articles, Total: total}, nil
 }
 
 // enrichArticles 就地填充文章的日期、分类名、标签与预览等关联字段。

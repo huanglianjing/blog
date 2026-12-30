@@ -59,7 +59,7 @@ onMounted(() => fetchArticles(0))
 }
 
 .content {
-  max-width: 800px;
+  max-width: var(--page-width);
   margin: 0 auto;
   padding: 2rem 1.5rem;
 }

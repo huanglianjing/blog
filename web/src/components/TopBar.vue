@@ -318,9 +318,10 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  max-width: 960px;
+  /* 宽度与左右内边距同各页主体，两侧边缘对齐 */
+  max-width: var(--page-width);
   margin: 0 auto;
-  padding: 0 1rem;
+  padding: 0 1.5rem;
   height: 56px;
 }
 

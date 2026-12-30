@@ -1,8 +1,9 @@
 <script setup>
 import { ref, onMounted } from 'vue'
-import ArticleList from '../components/ArticleList.vue'
+import ContactLinks from '../components/ContactLinks.vue'
 
 const articles = ref([])
+const total = ref(0)
 const loading = ref(false)
 const error = ref('')
 
@@ -16,12 +17,18 @@ async function fetchRecent() {
       throw new Error(data.msg || '请求失败')
     }
     articles.value = data.data.list
+    total.value = data.data.total
   } catch (e) {
     error.value = e.message || '加载失败'
     articles.value = []
   } finally {
     loading.value = false
   }
+}
+
+// 日期列展示为 2026.12.13，与等宽字体搭配更紧凑。
+function dotDate(date) {
+  return date.replaceAll('-', '.')
 }
 
 onMounted(fetchRecent)
@@ -32,15 +39,39 @@ onMounted(fetchRecent)
     <div class="content">
       <section class="block">
         <div class="block-head">
-          <h2 class="block-title">最近文章</h2>
-          <RouterLink class="more" to="/article">更多</RouterLink>
+          <h2 class="block-title">最近的文章</h2>
+          <RouterLink class="more" to="/article">
+            {{ total ? `全部 ${total} 篇` : '全部文章' }} →
+          </RouterLink>
         </div>
 
         <p v-if="loading" class="hint">加载中…</p>
         <p v-else-if="error" class="hint error">{{ error }}</p>
         <p v-else-if="articles.length === 0" class="hint">暂无文章</p>
 
-        <ArticleList v-else :articles="articles" />
+        <!-- 整行可点的时间线式列表：日期、标题与摘要、箭头三列，窄屏改为单列。 -->
+        <ol v-else class="log">
+          <li v-for="article in articles" :key="article.id" class="log-item">
+            <RouterLink
+              class="log-link"
+              :to="`/article/${encodeURIComponent(article.title)}`"
+            >
+              <time class="log-date" :datetime="article.date">{{ dotDate(article.date) }}</time>
+              <div class="log-body">
+                <h3 class="log-title">{{ article.title }}</h3>
+                <p v-if="article.summary" class="log-summary">{{ article.summary }}</p>
+              </div>
+              <span class="log-go" aria-hidden="true">→</span>
+            </RouterLink>
+          </li>
+        </ol>
+      </section>
+
+      <section class="block">
+        <div class="block-head">
+          <h2 class="block-title">联系方式</h2>
+        </div>
+        <ContactLinks />
       </section>
     </div>
   </main>
@@ -54,27 +85,48 @@ onMounted(fetchRecent)
 }
 
 .content {
-  max-width: 800px;
+  max-width: var(--page-width);
   margin: 0 auto;
   padding: 2rem 1.5rem;
 }
 
-/* 标题与「更多」同一行，两端对齐 */
+.block + .block {
+  margin-top: 4rem;
+}
+
+/* 标题与「全部 N 篇」同一行，两端对齐，窄屏放不下时换行 */
 .block-head {
   display: flex;
-  align-items: baseline;
+  flex-wrap: wrap;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 0.9rem;
-  padding-bottom: 0.5rem;
-  border-bottom: 1px solid var(--border);
+  gap: 0.75rem 1.5rem;
+  margin-bottom: 1.75rem;
 }
 
 .block-title {
   margin: 0;
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--text);
+  font-size: clamp(1.75rem, 4.6vw, 2.25rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  color: var(--text-title);
+}
+
+.more {
+  flex: none;
+  padding-bottom: 2px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  text-decoration: none;
+  border-bottom: 1px solid var(--border-strong);
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.more:hover {
+  color: var(--accent);
+  border-color: var(--accent);
 }
 
 .hint {
@@ -87,15 +139,126 @@ onMounted(fetchRecent)
   color: var(--error);
 }
 
-.more {
-  flex: none;
-  font-size: 0.9rem;
-  color: var(--text-secondary);
+.log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--border-card);
+}
+
+.log-item {
+  border-bottom: 1px solid var(--border-card);
+}
+
+.log-link {
+  position: relative;
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr) 1.5rem;
+  gap: 1.25rem;
+  align-items: baseline;
+  padding: 1.35rem 0.5rem;
+  color: inherit;
   text-decoration: none;
+  transition: background 0.3s ease;
+}
+
+/* 点击区上下各扩 1px，盖住行间的分隔线，鼠标移到线上时归相邻的某一篇 */
+.log-link::after {
+  content: '';
+  position: absolute;
+  inset: -1px 0;
+}
+
+.log-date,
+.log-body {
+  transition: transform 0.3s ease;
+}
+
+.log-date {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+.log-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--text);
+  overflow-wrap: anywhere;
   transition: color 0.2s ease;
 }
 
-.more:hover {
-  color: var(--accent);
+.log-summary {
+  margin: 0.35rem 0 0;
+  font-size: 0.9rem;
+  line-height: 1.65;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+  /* 最多展示两行，超出省略 */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.log-go {
+  font-size: 1.1rem;
+  line-height: 1;
+  text-align: right;
+  color: var(--text-disabled);
+  transition: transform 0.3s ease, color 0.3s ease;
+}
+
+/* 悬停：整行浮出底色，文字右移一点，箭头前探。
+ * 右移只用 transform，不要改 padding：那会让正文变窄、摘要重新折行。 */
+@media (hover: hover) {
+  .log-link:hover {
+    background: var(--bg-card);
+  }
+
+  .log-link:hover .log-date,
+  .log-link:hover .log-body {
+    transform: translateX(0.6rem);
+  }
+
+  .log-link:hover .log-title {
+    color: var(--accent);
+  }
+
+  .log-link:hover .log-go {
+    color: var(--accent);
+    transform: translateX(4px);
+  }
+}
+
+@media (max-width: 640px) {
+  .log-link {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.35rem;
+    padding: 1.15rem 0;
+  }
+
+  /* 单列时文字占满整行，右移会超出右边缘 */
+  .log-link:hover .log-date,
+  .log-link:hover .log-body {
+    transform: none;
+  }
+
+  .log-go {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .log-link,
+  .log-date,
+  .log-body,
+  .log-go {
+    transition: none;
+  }
 }
 </style>
