@@ -105,11 +105,13 @@ npm run build               # 生产构建到 web/dist
 - 「未找到」在 model 层返回 `(nil, nil)`，由上层转成对应的业务错误码，不要直接返回 gorm 的 ErrRecordNotFound。
 - 前端每个路由对应一个 `views/*.vue`；列表页共用 `Pagination` 组件（数字分页，`page` 从 0 开始，`@change` 回传目标页）。
 - 文章列表的渲染统一走 `components/ArticleList.vue`（标题、日期、分类、标签、摘要），文章页、分类 / 标签详情页、搜索结果页都用它；新增展示文章列表的页面复用该组件，不要再复制一遍模板和样式。`keyword` 只有搜索场景传，用于高亮。唯一例外是首页「最近的文章」：`HomeView.vue` 自带日期 / 标题与两行摘要 / 箭头三列、整行可点的列表，不显示分类和标签，窄屏改为单列。
+- 首页各块滑到时渐显、只播一次，由 [web/src/reveal.js](web/src/reveal.js) 的 `v-reveal` 指令实现；新增的块写成 `<section v-reveal class="block">` 即可。块要等数据到了、高度定下来再渲染，否则列表撑开前下方的块会误判为已滑到。
 - 首页「联系方式」在 `components/ContactLinks.vue`，条目写在文件顶部的 `contacts` 数组（无 `href` 的是微信，点击在格子上方弹出二维码浮框），二维码图片为 `web/src/assets/contact/wechat-qr.png`；增减条目时要同步调整各断点的列数，避免留空格子。
 - 搜索入口是 `components/SearchDialog.vue`（原生模态 `<dialog>` 浮层，由 `TopBar` 的图标和 `/`、`⌘K` / `Ctrl+K` 打开）：停止输入 500ms 后调 `/api/search/overview`，展示分类、标签、标题三类的命中总数与前 5 条，超过 5 条的给「更多」链接，正文只显示命中总数和「更多」、**不列出文章**；回车或点输入框右侧的放大镜按钮进入 `/search` 页看含正文的结果。
 - 关键词高亮走 `HighlightText` 组件在前端切分渲染，**不要**让后端拼 `<mark>` 再 `v-html`：markdown 转换开了 `html.WithUnsafe()`，文章正文里可能有脚本，那样等于 XSS。
 - 404 页从 `web/src/assets/404/` 随机挑一张配图展示（svg / png / jpg / jpeg / gif / webp / avif，增删后需重新构建）。SVG 以源码内联，颜色应写成 `var(--text-hint, #808080)` 这类主题变量（带回退值）才能跟随深浅色；SVG 内的 class、id、`@keyframes` 名必须加文件专属前缀，避免污染页面样式。目录为空时退回纯文字 404。
 - **蒙多彩蛋**：在首页鼠标悬停顶栏站点名时字母会抖动，按住 2 秒逐渐变紫，随后原地炸开变成蒙多医生，跳到主体左侧空白处（没有空白时为顶栏下的左上角）跑动、做动作，不进入顶栏和主体，可拖动，放下后改在新位置附近活动（半径为 `MundoPet.vue` 的 `ROAM`）；拖回站点名即变回文字，切换页面时保留、刷新后消失。长按逻辑在 `TopBar.vue`，共享状态在 `web/src/mundo/state.js`，按需加载在 `web/src/mundo/load.js`，three 场景在 `web/src/mundo/scene.js`，行为与变身动画在 `components/MundoPet.vue`。有写实（`real`）与像素（`pixel`，约为写实版 2/3 大小）两种画风，共用同一模型、动画与行为；**目前固定只出像素风**，写实风代码有意保留、不要当死代码删掉，把 `MundoPet.vue` 的 `SWITCHABLE` 改为 `true` 即恢复每次召唤轮换、双击原地切换（上次的画风记在 localStorage 的 `mundo-style`）；像素风由 `web/src/mundo/pixel.js` 的后处理实时生成（低分辨率 + 固定调色板 + 描边），没有单独的精灵图。three 和模型（gzip 后共约 0.6MB）**只在鼠标停在站点名上或按下时才并行下载**，不要在首屏代码里静态 import `scene.js`。模型 `web/src/assets/mundo/mundo.glb` 由 `web/scripts/trim-mundo.mjs` 从原始 glb 精简而来（去掉隐藏部件、法线、未用到的动画和不变的轨道，用法见脚本头部），代码里能播的只有其中保留的动画。
+- 顶栏栏目写在 `TopBar.vue` 顶部的 `NAV_ITEMS` 数组，宽屏平铺与窄屏菜单共用，增加栏目只改这里（另配路由和页面）。宽度小于 768px 时栏目收进顶栏最右侧的菜单按钮，主题和搜索图标始终留在外面；断点在脚本的 `NARROW` 与样式的 `@media` 各写一份，须同步修改。768px 下约可平铺 6 个两字栏目，再多或名称更长就调大断点。
 - 顶栏、各页主体、页脚的最大宽度统一用 [web/src/style.css](web/src/style.css) 的 `--page-width`，新页面也用它，不要另写固定宽度。
 - 前端整体为浅色设计、已做移动端适配（viewport、流式布局、表格横向滚动、长内容断行）；改样式时注意别破坏窄屏表现。
 

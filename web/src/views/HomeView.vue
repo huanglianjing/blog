@@ -1,15 +1,14 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import ContactLinks from '../components/ContactLinks.vue'
+import { vReveal } from '../reveal'
 
 const articles = ref([])
 const total = ref(0)
-const loading = ref(false)
+const loading = ref(true)
 const error = ref('')
 
 async function fetchRecent() {
-  loading.value = true
-  error.value = ''
   try {
     const resp = await fetch('/api/article/recent')
     const data = await resp.json()
@@ -37,42 +36,46 @@ onMounted(fetchRecent)
 <template>
   <main class="page">
     <div class="content">
-      <section class="block">
-        <div class="block-head">
-          <h2 class="block-title">最近的文章</h2>
-          <RouterLink class="more" to="/article">
-            {{ total ? `全部 ${total} 篇` : '全部文章' }} →
-          </RouterLink>
-        </div>
+      <p v-if="loading" class="hint loading">加载中…</p>
 
-        <p v-if="loading" class="hint">加载中…</p>
-        <p v-else-if="error" class="hint error">{{ error }}</p>
-        <p v-else-if="articles.length === 0" class="hint">暂无文章</p>
-
-        <!-- 整行可点的时间线式列表：日期、标题与摘要、箭头三列，窄屏改为单列。 -->
-        <ol v-else class="log">
-          <li v-for="article in articles" :key="article.id" class="log-item">
-            <RouterLink
-              class="log-link"
-              :to="`/article/${encodeURIComponent(article.title)}`"
-            >
-              <time class="log-date" :datetime="article.date">{{ dotDate(article.date) }}</time>
-              <div class="log-body">
-                <h3 class="log-title">{{ article.title }}</h3>
-                <p v-if="article.summary" class="log-summary">{{ article.summary }}</p>
-              </div>
-              <span class="log-go" aria-hidden="true">→</span>
+      <!-- 数据到了再渲染各块：否则列表还没撑开高度，下方的块会误判为已滑到。新增的块同样加 v-reveal。 -->
+      <template v-else>
+        <section v-reveal class="block">
+          <div class="block-head">
+            <h2 class="block-title">最近的文章</h2>
+            <RouterLink class="more" to="/article">
+              {{ total ? `全部 ${total} 篇` : '全部文章' }} →
             </RouterLink>
-          </li>
-        </ol>
-      </section>
+          </div>
 
-      <section class="block">
-        <div class="block-head">
-          <h2 class="block-title">联系方式</h2>
-        </div>
-        <ContactLinks />
-      </section>
+          <p v-if="error" class="hint error">{{ error }}</p>
+          <p v-else-if="articles.length === 0" class="hint">暂无文章</p>
+
+          <!-- 整行可点的时间线式列表：日期、标题与摘要、箭头三列，窄屏改为单列。 -->
+          <ol v-else class="log">
+            <li v-for="article in articles" :key="article.id" class="log-item">
+              <RouterLink
+                class="log-link"
+                :to="`/article/${encodeURIComponent(article.title)}`"
+              >
+                <time class="log-date" :datetime="article.date">{{ dotDate(article.date) }}</time>
+                <div class="log-body">
+                  <h3 class="log-title">{{ article.title }}</h3>
+                  <p v-if="article.summary" class="log-summary">{{ article.summary }}</p>
+                </div>
+                <span class="log-go" aria-hidden="true">→</span>
+              </RouterLink>
+            </li>
+          </ol>
+        </section>
+
+        <section v-reveal class="block">
+          <div class="block-head">
+            <h2 class="block-title">联系方式</h2>
+          </div>
+          <ContactLinks />
+        </section>
+      </template>
     </div>
   </main>
 </template>
@@ -133,6 +136,17 @@ onMounted(fetchRecent)
   color: var(--text-hint);
   text-align: center;
   padding: 2rem 0;
+}
+
+/* 稍等再出现，加载很快时不闪一下 */
+.hint.loading {
+  animation: hint-in 0.2s ease 0.3s both;
+}
+
+@keyframes hint-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .hint.error {

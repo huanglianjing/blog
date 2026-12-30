@@ -13,10 +13,61 @@ import {
   crumbsToText,
 } from '../typewriter'
 
-// 窄屏隐藏面包屑的断点，与下面 @media (max-width: 480px) 保持一致。
-const NARROW = '(max-width: 480px)'
+// 顶栏栏目，宽屏平铺与窄屏菜单共用。增加栏目后要确认刚过断点的宽度仍放得下，放不下就调大断点。
+const NAV_ITEMS = [
+  { text: '文章', to: '/article' },
+  { text: '分类', to: '/category' },
+  { text: '标签', to: '/tag' },
+]
+
+// 栏目收进菜单的断点，与下面样式里的 @media 保持一致。
+const NARROW = '(max-width: 767.98px)'
 
 const route = useRoute()
+
+// 窄屏的栏目菜单，由顶栏最右侧的按钮开关。
+const menuOpen = ref(false)
+const menuBtnRef = ref(null)
+const menuRef = ref(null)
+const narrowQuery = window.matchMedia(NARROW)
+
+function closeMenu() {
+  menuOpen.value = false
+}
+
+// 点击或焦点落到菜单与按钮之外时收起
+function onOutside(e) {
+  if (menuRef.value?.contains(e.target) || menuBtnRef.value?.contains(e.target)) return
+  closeMenu()
+}
+
+function onMenuKeydown(e) {
+  if (e.key !== 'Escape' || e.isComposing) return
+  closeMenu()
+  menuBtnRef.value?.focus()
+}
+
+function unlistenMenu() {
+  document.removeEventListener('pointerdown', onOutside)
+  document.removeEventListener('focusin', onOutside)
+  document.removeEventListener('keydown', onMenuKeydown)
+  narrowQuery.removeEventListener('change', closeMenu)
+}
+
+// 只在展开期间监听；窗口拉宽越过断点时按钮会消失，菜单也要跟着收起。
+watch(menuOpen, (open) => {
+  if (!open) {
+    unlistenMenu()
+    return
+  }
+  document.addEventListener('pointerdown', onOutside)
+  document.addEventListener('focusin', onOutside)
+  document.addEventListener('keydown', onMenuKeydown)
+  narrowQuery.addEventListener('change', closeMenu)
+})
+
+// 前进后退等不经过菜单的跳转也要收起
+watch(() => route.fullPath, closeMenu)
 
 // 面包屑层级由路由 meta.crumbs 给出（站点名不含在内，模板里单独渲染）。
 const crumbs = computed(() => {
@@ -59,7 +110,7 @@ function stopTimer() {
   timer = 0
 }
 
-// 直接落到终态，不做动画：首屏、窄屏（面包屑不可见）、用户要求减弱动效时走这里。
+// 直接落到终态，不做动画：首屏、用户要求减弱动效时走这里。
 function settle() {
   stopTimer()
   displayed.value = target.value
@@ -107,9 +158,7 @@ function animate(to) {
 const targetText = computed(() => target.value.map((c) => c.char).join(''))
 
 watch(targetText, () => {
-  // 窄屏下面包屑 display: none，动画跑了也看不见，直接落终态省掉定时器。
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  if (reduceMotion || window.matchMedia(NARROW).matches) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     settle()
     return
   }
@@ -183,6 +232,11 @@ watch(isHome, cancelHold)
 // 搜索浮层，图标按钮与快捷键都通过它暴露的 show / close 控制。
 const searchDialogRef = ref(null)
 
+function openSearch() {
+  closeMenu()
+  searchDialogRef.value.show()
+}
+
 // Mac 用 ⌘K，其他系统用 Ctrl+K；Mac 的 Ctrl+K 是输入框里「删到行尾」，不能占用。
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform)
 
@@ -199,14 +253,14 @@ function onSearchShortcut(e) {
     e.preventDefault()
     if (e.repeat) return
     if (searchDialogRef.value.isOpen()) searchDialogRef.value.close()
-    else searchDialogRef.value.show()
+    else openSearch()
     return
   }
   if (e.key !== '/' || e.defaultPrevented || e.isComposing || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
   const target = e.target
   if (target instanceof HTMLElement && (target.isContentEditable || target.closest('input, textarea, select'))) return
   e.preventDefault()
-  searchDialogRef.value.show()
+  openSearch()
 }
 
 // 以按钮几何中心（而非鼠标落点）作扩散圆心，键盘触发时也能从同一处扩散。
@@ -223,13 +277,14 @@ onMounted(() => {
 
 onUnmounted(() => {
   document.removeEventListener('keydown', onSearchShortcut)
+  unlistenMenu()
   stopTimer()
   onBrandLeave()
 })
 </script>
 
 <template>
-  <header class="topbar">
+  <header class="topbar" :class="{ 'menu-open': menuOpen }">
     <nav class="topbar-inner">
       <div class="brand-area">
         <RouterLink
@@ -264,9 +319,7 @@ onUnmounted(() => {
         <span v-if="a11yText" class="sr-only">面包屑：{{ a11yText }}</span>
       </div>
       <div class="nav-links">
-        <RouterLink class="nav-link" to="/article">文章</RouterLink>
-        <RouterLink class="nav-link" to="/category">分类</RouterLink>
-        <RouterLink class="nav-link" to="/tag">标签</RouterLink>
+        <RouterLink v-for="item in NAV_ITEMS" :key="item.to" class="nav-link" :to="item.to">{{ item.text }}</RouterLink>
         <!-- 主题切换：浅色下显示月亮（点击转深色），深色下显示太阳，切换时两者变形过渡 -->
         <button
           class="theme-btn"
@@ -284,7 +337,7 @@ onUnmounted(() => {
             aria-label="搜索"
             :aria-keyshortcuts="isMac ? '/ Meta+K' : '/ Control+K'"
             aria-describedby="search-shortcut-tip"
-            @click="searchDialogRef.show()"
+            @click="openSearch"
           >
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
               <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2" />
@@ -296,7 +349,32 @@ onUnmounted(() => {
           </button>
           <span id="search-shortcut-tip" class="search-tip" role="tooltip">按 <kbd>/</kbd> 或 <kbd>{{ isMac ? '⌘K' : 'Ctrl K' }}</kbd> 搜索</span>
         </div>
+        <!-- 窄屏的栏目菜单按钮，宽屏隐藏 -->
+        <button
+          ref="menuBtnRef"
+          class="menu-btn"
+          type="button"
+          :aria-label="menuOpen ? '收起菜单' : '展开菜单'"
+          :aria-expanded="menuOpen"
+          aria-controls="topbar-menu"
+          @click="menuOpen = !menuOpen"
+        >
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path
+              :d="menuOpen ? 'M5 5L19 19M19 5L5 19' : 'M3 6H21M3 12H21M3 18H21'"
+              fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            />
+          </svg>
+        </button>
       </div>
+      <!-- 点当前栏目时路由不变，故点击也要主动收起 -->
+      <Transition name="menu">
+        <div v-show="menuOpen" id="topbar-menu" ref="menuRef" class="menu">
+          <RouterLink v-for="item in NAV_ITEMS" :key="item.to" class="menu-link" :to="item.to" @click="closeMenu">{{
+            item.text
+          }}</RouterLink>
+        </div>
+      </Transition>
     </nav>
     <SearchDialog ref="searchDialogRef" />
   </header>
@@ -314,8 +392,14 @@ onUnmounted(() => {
   border-bottom: 1px solid var(--border-subtle);
 }
 
+/* 菜单展开时要盖住文章页的目录按钮、回到顶部按钮（z-index: 20），但仍低于目录抽屉的遮罩（30） */
+.topbar.menu-open {
+  z-index: 25;
+}
+
 .topbar-inner {
   display: flex;
+  gap: 1.25rem; /* 面包屑过长时与右侧导航保持间隔 */
   align-items: center;
   justify-content: space-between;
   /* 宽度与左右内边距同各页主体，两侧边缘对齐 */
@@ -634,7 +718,109 @@ a.crumb:hover {
   font-family: inherit;
 }
 
-/* 窄屏收紧间距，避免超小屏导航拥挤 */
+/* 菜单按钮：与搜索、主题按钮同规格，只在窄屏出现 */
+.menu-btn {
+  display: none;
+  align-items: center;
+  align-self: stretch;
+  padding: 0 0.75rem;
+  margin: 0 -0.75rem;
+  border: none;
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.menu-btn[aria-expanded='true'] {
+  color: var(--accent);
+}
+
+/* 菜单浮框：以 .topbar 为定位基准，在菜单按钮下方，右缘与图标对齐；横屏等高度不足时内部滚动 */
+.menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 1.5rem; /* 与 .topbar-inner 的右内边距一致 */
+  min-width: 9rem;
+  max-height: calc(100vh - 57px - 1rem);
+  max-height: calc(100dvh - 57px - 1rem);
+  padding: 0.35rem; /* 四周留白，让悬停色块与边框隔开 */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  box-shadow: 0 6px 18px var(--shadow);
+}
+
+.menu-link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.9rem;
+  font-size: 1rem;
+  white-space: nowrap;
+  color: var(--text);
+  text-decoration: none;
+  border-radius: 6px;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+/* 键盘聚焦与按下时同样显示色块，触屏靠后者得到点击反馈 */
+.menu-link:focus-visible,
+.menu-link:active {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.menu-link.router-link-active {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* 触屏没有悬停，点过之后会残留 :hover，故只对鼠标设备生效 */
+@media (hover: hover) {
+  .menu-btn:hover {
+    color: var(--accent);
+  }
+
+  .menu-link:hover {
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+}
+
+.menu-enter-active,
+.menu-leave-active {
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.menu-enter-from,
+.menu-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-link,
+  .menu-enter-active,
+  .menu-leave-active {
+    transition: none;
+  }
+}
+
+/* 放不下全部栏目时收进菜单，断点与脚本里的 NARROW 保持一致 */
+@media (max-width: 767.98px) {
+  .nav-link {
+    display: none;
+  }
+
+  .menu-btn {
+    display: flex;
+  }
+}
+
+/* 手机上收紧边距、缩小站点名，给面包屑多留些空间 */
 @media (max-width: 480px) {
   .topbar-inner {
     padding: 0 0.75rem;
@@ -645,28 +831,16 @@ a.crumb:hover {
     letter-spacing: 0.03em;
   }
 
-  .nav-links {
-    gap: 1rem;
-  }
-
-  .nav-link,
-  .theme-btn,
-  .search-btn {
-    padding: 0 0.5rem;
-    margin: 0 -0.5rem; /* 随 gap 收紧到 1rem，各伸出一半 */
-  }
-
-  .nav-link {
-    font-size: 1rem;
-  }
-
-  /* 超小屏导航已占满整行，面包屑挤到只剩省略号，不如整段隐藏 */
   .crumbs {
-    display: none;
+    font-size: 0.95rem;
+  }
+
+  .menu {
+    right: 0.75rem;
   }
 }
 
-/* 超窄屏（如 320px）站点名会与导航挤在一起，故再缩小站点名。 */
+/* 超窄屏（如 320px）再缩小站点名，否则面包屑只剩省略号。 */
 @media (max-width: 360px) {
   .brand {
     font-size: 1.05rem;
