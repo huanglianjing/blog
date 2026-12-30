@@ -55,10 +55,6 @@ watch(keyword, fetchOverview, { immediate: true })
 <template>
   <main class="page">
     <div class="content">
-      <p class="search-for">
-        搜索<template v-if="keyword">：<span class="keyword">{{ keyword }}</span></template>
-      </p>
-
       <p v-if="!keyword" class="hint">请输入搜索关键词</p>
       <p v-else-if="loading" class="hint">加载中…</p>
       <p v-else-if="error" class="hint error">{{ error }}</p>
@@ -99,17 +95,6 @@ watch(keyword, fetchOverview, { immediate: true })
   max-width: var(--page-width);
   margin: 0 auto;
   padding: 2rem 1.5rem;
-}
-
-.search-for {
-  margin: 0 0 1.5rem;
-  color: var(--text-secondary);
-  font-size: 0.95rem;
-}
-
-.keyword {
-  color: var(--text);
-  font-weight: 600;
 }
 
 .hint {

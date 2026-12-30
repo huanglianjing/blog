@@ -236,7 +236,7 @@ onMounted(fetchRecent)
 
   .log-link:hover .log-date,
   .log-link:hover .log-body {
-    transform: translateX(0.6rem);
+    transform: translateX(0.25rem);
   }
 
   .log-link:hover .log-title {
@@ -245,7 +245,7 @@ onMounted(fetchRecent)
 
   .log-link:hover .log-go {
     color: var(--accent);
-    transform: translateX(4px);
+    transform: translateX(2px);
   }
 }
 

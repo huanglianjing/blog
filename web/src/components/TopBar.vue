@@ -626,7 +626,7 @@ a.crumb:hover {
   gap: 1.5rem;
 }
 
-/* 点击区撑满顶栏高度，左右用 padding + 负 margin 伸进 gap，相邻点击区相接而布局不变；悬停只变色。 */
+/* 点击区撑满顶栏高度，左右用 padding + 负 margin 伸进 gap，相邻点击区相接而布局不变；悬停时整块点击区浮出底色。 */
 .nav-link {
   display: flex;
   align-items: center;
@@ -636,11 +636,15 @@ a.crumb:hover {
   font-size: 1.05rem;
   color: var(--text-secondary);
   text-decoration: none;
-  transition: color 0.2s ease;
+  transition: color 0.2s ease, background 0.2s ease;
 }
 
-.nav-link:hover {
-  color: var(--accent);
+/* 触屏没有悬停，点过之后会残留 :hover，故只对鼠标设备生效 */
+@media (hover: hover) {
+  .nav-link:hover {
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
 }
 
 .nav-link.router-link-active {

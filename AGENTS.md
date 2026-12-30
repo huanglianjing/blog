@@ -104,7 +104,7 @@ npm run build               # 生产构建到 web/dist
 - service 层查询列表时用 `enrichArticles` 统一填充分类名、标签、摘要等关联字段，新的文章列表接口应复用它。
 - 「未找到」在 model 层返回 `(nil, nil)`，由上层转成对应的业务错误码，不要直接返回 gorm 的 ErrRecordNotFound。
 - 前端每个路由对应一个 `views/*.vue`；列表页共用 `Pagination` 组件（数字分页，`page` 从 0 开始，`@change` 回传目标页）。
-- 文章列表的渲染统一走 `components/ArticleList.vue`（标题、日期、分类、标签、摘要），文章页、分类 / 标签详情页、搜索结果页都用它；新增展示文章列表的页面复用该组件，不要再复制一遍模板和样式。`keyword` 只有搜索场景传，用于高亮。唯一例外是首页「最近的文章」：`HomeView.vue` 自带日期 / 标题与两行摘要 / 箭头三列、整行可点的列表，不显示分类和标签，窄屏改为单列。
+- 文章列表的渲染统一走 `components/ArticleList.vue`（标题、日期、分类、标签、摘要），文章页、分类 / 标签详情页、搜索结果页都用它；新增展示文章列表的页面复用该组件，不要再复制一遍模板和样式。`keyword` 只有搜索场景传，用于高亮。整行可点进文章（分类、标签仍各自跳转），悬停效果与首页列表一致，调整幅度时两处同步改。唯一例外是首页「最近的文章」：`HomeView.vue` 自带日期 / 标题与两行摘要 / 箭头三列、整行可点的列表，不显示分类和标签，窄屏改为单列。
 - 首页各块滑到时渐显、只播一次，由 [web/src/reveal.js](web/src/reveal.js) 的 `v-reveal` 指令实现；新增的块写成 `<section v-reveal class="block">` 即可。块要等数据到了、高度定下来再渲染，否则列表撑开前下方的块会误判为已滑到。
 - 首页「联系方式」在 `components/ContactLinks.vue`，条目写在文件顶部的 `contacts` 数组（无 `href` 的是微信，点击在格子上方弹出二维码浮框），二维码图片为 `web/src/assets/contact/wechat-qr.png`；增减条目时要同步调整各断点的列数，避免留空格子。
 - 搜索入口是 `components/SearchDialog.vue`（原生模态 `<dialog>` 浮层，由 `TopBar` 的图标和 `/`、`⌘K` / `Ctrl+K` 打开）：停止输入 500ms 后调 `/api/search/overview`，展示分类、标签、标题三类的命中总数与前 5 条，超过 5 条的给「更多」链接，正文只显示命中总数和「更多」、**不列出文章**；回车或点输入框右侧的放大镜按钮进入 `/search` 页看含正文的结果。

@@ -15,7 +15,9 @@ defineProps({
         class="article-link"
         :to="`/article/${encodeURIComponent(article.title)}`"
       >
-        <HighlightText :text="article.title" :keyword="keyword" />
+        <span class="article-title">
+          <HighlightText :text="article.title" :keyword="keyword" />
+        </span>
       </RouterLink>
       <div class="article-meta">
         <span class="date">{{ article.date }}</span>
@@ -48,8 +50,10 @@ defineProps({
 }
 
 .article-item {
-  padding: 1.2rem 0.25rem;
+  position: relative;
+  padding: 1.2rem 0.5rem;
   border-bottom: 1px solid var(--border);
+  transition: background 0.3s ease;
 }
 
 .article-link {
@@ -61,11 +65,30 @@ defineProps({
   transition: color 0.2s ease;
 }
 
-.article-link:hover {
-  color: var(--accent);
+/* 点击区铺满整行，下沿多扩 1px 盖住分隔线。
+ * 不要给 .article-link 加 transform 或定位，否则点击区会缩回标题大小，右移加在里面的 .article-title 上。 */
+.article-link::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 -1px;
+  z-index: 1;
 }
 
+.article-title {
+  display: inline-block;
+}
+
+.article-title,
+.article-meta,
+.article-summary {
+  transition: transform 0.3s ease;
+}
+
+/* 浮在整行点击区之上，但只有分类、标签自己响应鼠标，空白处仍点进文章 */
 .article-meta {
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -76,6 +99,11 @@ defineProps({
 
 .article-meta .date {
   color: var(--text-muted);
+}
+
+.article-meta .category,
+.article-meta .tag {
+  pointer-events: auto;
 }
 
 .article-meta .category {
@@ -116,5 +144,45 @@ defineProps({
   line-clamp: 4;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+/* 悬停：整行浮出底色，文字右移一点，幅度与首页「最近的文章」一致 */
+@media (hover: hover) {
+  .article-item:hover {
+    background: var(--bg-card);
+  }
+
+  .article-item:hover .article-title,
+  .article-item:hover .article-meta,
+  .article-item:hover .article-summary {
+    transform: translateX(0.25rem);
+  }
+
+  /* 指着分类、标签时点击不进文章，标题不变色 */
+  .article-item:hover:not(:has(.category:hover, .tag:hover)) .article-link {
+    color: var(--accent);
+  }
+}
+
+@media (max-width: 640px) {
+  .article-item {
+    padding: 1.2rem 0.25rem;
+  }
+
+  /* 窄屏文字占满整行，不右移 */
+  .article-item:hover .article-title,
+  .article-item:hover .article-meta,
+  .article-item:hover .article-summary {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .article-item,
+  .article-title,
+  .article-meta,
+  .article-summary {
+    transition: none;
+  }
 }
 </style>

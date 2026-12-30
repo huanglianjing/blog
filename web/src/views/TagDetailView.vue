@@ -51,7 +51,8 @@ watch(
 <template>
   <main class="page">
     <div class="content">
-      <h1 class="tag-title">{{ route.params.name }}</h1>
+      <!-- 标签名顶栏已有，页面上不再展示，标题留给读屏和搜索引擎。 -->
+      <h1 class="visually-hidden">{{ route.params.name }}</h1>
 
       <p v-if="loading" class="hint">加载中…</p>
       <p v-else-if="error" class="hint error">{{ error }}</p>
@@ -82,13 +83,13 @@ watch(
   padding: 2rem 1.5rem;
 }
 
-.tag-title {
-  font-size: 1.6rem;
-  font-weight: 700;
-  color: var(--text-title);
-  margin: 0 0 1.5rem;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--border);
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .hint {
