@@ -91,7 +91,9 @@ onMounted(fetchTags)
   display: inline-flex;
   align-items: baseline;
   padding: 0.35em 0.75em;
+  font-family: var(--font-serif);
   font-size: 0.95rem;
+  font-weight: 500;
   color: var(--text);
   background: var(--bg-chip);
   border-radius: 4px;

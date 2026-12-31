@@ -407,6 +407,7 @@ onUnmounted(() => {
   margin: 0 auto;
   padding: 0 1.5rem;
   height: 56px;
+  font-family: var(--font-serif);
 }
 
 /* 站点名 + 面包屑：整体可压缩，过长时由面包屑末级省略，站点名不被挤掉 */
@@ -431,7 +432,7 @@ onUnmounted(() => {
   padding: 0 0.75rem;
   margin: 0 -0.75rem;
   font-size: 1.35rem;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 56px; /* 与 .topbar-inner 的 height 一致 */
   letter-spacing: 0.05em;
   color: var(--brand-text);
@@ -634,6 +635,7 @@ a.crumb:hover {
   padding: 0 0.75rem;
   margin: 0 -0.75rem;
   font-size: 1.05rem;
+  font-weight: 500;
   color: var(--text-secondary);
   text-decoration: none;
   transition: color 0.2s ease, background 0.2s ease;
@@ -649,7 +651,7 @@ a.crumb:hover {
 
 .nav-link.router-link-active {
   color: var(--accent);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 /* 主题切换按钮：与搜索图标同规格的纯图标按钮，点击区与导航链接一致 */
@@ -699,6 +701,7 @@ a.crumb:hover {
   right: 0;
   z-index: 3;
   padding: 0.4rem 0.6rem;
+  font-family: var(--font-sans);
   color: var(--text);
   background: var(--bg-elevated);
   border: 1px solid var(--border-strong);
@@ -763,6 +766,7 @@ a.crumb:hover {
   min-height: 44px;
   padding: 0 0.9rem;
   font-size: 1rem;
+  font-weight: 500;
   white-space: nowrap;
   color: var(--text);
   text-decoration: none;
@@ -779,7 +783,7 @@ a.crumb:hover {
 
 .menu-link.router-link-active {
   color: var(--accent);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 /* 触屏没有悬停，点过之后会残留 :hover，故只对鼠标设备生效 */

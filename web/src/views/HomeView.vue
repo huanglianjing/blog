@@ -109,6 +109,7 @@ onMounted(fetchRecent)
 
 .block-title {
   margin: 0;
+  font-family: var(--font-serif);
   font-size: clamp(1.75rem, 4.6vw, 2.25rem);
   font-weight: 700;
   line-height: 1.15;
@@ -197,9 +198,10 @@ onMounted(fetchRecent)
 
 .log-title {
   margin: 0;
-  font-size: 1.15rem;
+  font-family: var(--font-serif);
+  font-size: 1.2rem;
   font-weight: 600;
-  line-height: 1.5;
+  line-height: 1.45;
   color: var(--text);
   overflow-wrap: anywhere;
   transition: color 0.2s ease;
@@ -207,8 +209,9 @@ onMounted(fetchRecent)
 
 .log-summary {
   margin: 0.35rem 0 0;
-  font-size: 0.9rem;
-  line-height: 1.65;
+  font-family: var(--font-serif);
+  font-size: 0.95rem;
+  line-height: 1.8;
   color: var(--text-secondary);
   overflow-wrap: anywhere;
   /* 最多展示两行，超出省略 */

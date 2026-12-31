@@ -34,7 +34,9 @@ defineProps({
   display: inline-flex;
   align-items: baseline;
   padding: 0.35rem 0.75rem;
+  font-family: var(--font-serif);
   font-size: 0.95rem;
+  font-weight: 500;
   color: var(--text);
   background: var(--bg-chip);
   border-radius: 4px;
@@ -49,6 +51,8 @@ defineProps({
 
 .count {
   margin-left: 0.3rem;
+  font-family: var(--font-sans);
+  font-weight: 400;
   color: var(--text-muted);
   font-size: 0.85rem;
 }

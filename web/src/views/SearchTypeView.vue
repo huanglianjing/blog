@@ -130,7 +130,8 @@ watch([keyword, type], () => fetchList(0), { immediate: true })
 
 .group-title {
   margin: 0;
-  font-size: 1rem;
+  font-family: var(--font-serif);
+  font-size: 1.1rem;
   font-weight: 600;
   color: var(--text-secondary);
 }

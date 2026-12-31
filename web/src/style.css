@@ -1,7 +1,11 @@
 /* 主题配色：变量按用途命名，light 默认，dark 由 index.html 内联脚本在首屏前写入 <html data-theme="dark"> 覆盖。 */
 :root {
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
     Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+  /* 顶栏、各列表与卡片、搜索、文章标题与正文；思源宋体由 main.js 异步引入，其余为加载前的回退 */
+  --font-serif: "Noto Serif SC Variable", "Noto Serif SC", "Songti SC", STSong,
+    Georgia, serif;
+  font-family: var(--font-sans);
   /* 随主题切换，使表单控件 / 滚动条配色跟随明暗 */
   color-scheme: light;
 

@@ -650,7 +650,8 @@ onUnmounted(() => {
 }
 
 .fly {
-  font-weight: 600;
+  font-family: var(--font-serif);
+  font-weight: 700;
   line-height: 1;
   color: var(--mundo);
 }

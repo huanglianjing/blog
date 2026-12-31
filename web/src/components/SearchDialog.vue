@@ -387,7 +387,7 @@ defineExpose({ show, close, isOpen })
   flex: 1;
   min-width: 0;
   padding: 0.9rem 0;
-  font-family: inherit;
+  font-family: var(--font-serif);
   font-size: 1.05rem;
   color: var(--text);
   background: none;
@@ -453,7 +453,8 @@ defineExpose({ show, close, isOpen })
 }
 
 .group-title {
-  font-size: 0.8rem;
+  font-family: var(--font-serif);
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -494,6 +495,8 @@ defineExpose({ show, close, isOpen })
 }
 
 .title-text {
+  font-family: var(--font-serif);
+  font-weight: 500;
   min-width: 0;
   overflow-wrap: anywhere;
 }

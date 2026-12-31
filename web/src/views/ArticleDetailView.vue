@@ -229,7 +229,11 @@ function keepTargetAligned() {
   window.scrollTo(0, headingScrollTop(targetHeading))
 }
 
-const bodyResizeObserver = new ResizeObserver(keepTargetAligned)
+const bodyResizeObserver = new ResizeObserver(() => {
+  keepTargetAligned()
+  // 宋体加载完替换回退字体后，标题折行可能变化，正文起点随之移动。
+  updateTocButtonTop()
+})
 watch(bodyRef, (el) => {
   bodyResizeObserver.disconnect()
   if (el) bodyResizeObserver.observe(el)
@@ -754,10 +758,16 @@ watch(theme, () => renderMermaid(bodyRef.value))
 }
 
 .title {
-  font-size: 1.875rem;
-  font-weight: 700;
+  font-family: var(--font-serif);
+  font-size: clamp(1.875rem, 4.4vw, 2.75rem);
+  font-weight: 600;
+  line-height: 1.24;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  -webkit-font-smoothing: antialiased;
   color: var(--text-title);
-  margin: 0 0 0.75rem;
+  margin: 0 0 1.25rem;
 }
 
 .meta {
@@ -773,6 +783,13 @@ watch(theme, () => renderMermaid(bodyRef.value))
 
 .date {
   color: var(--text-muted);
+}
+
+.category,
+.tag {
+  font-family: var(--font-serif);
+  font-size: 0.9rem;
+  font-weight: 500;
 }
 
 .category {
@@ -805,7 +822,10 @@ watch(theme, () => renderMermaid(bodyRef.value))
 /* 正文样式：v-html 内容不受 scoped 约束，用 :deep() 命中 */
 .body {
   color: var(--text);
-  line-height: 1.75;
+  font-family: var(--font-serif);
+  font-size: 1.125rem;
+  line-height: 1.95;
+  -webkit-font-smoothing: antialiased;
   /* 长链接 / 长单词允许断行，避免撑破视口 */
   overflow-wrap: break-word;
   word-break: break-word;
@@ -817,18 +837,38 @@ watch(theme, () => renderMermaid(bodyRef.value))
 .body :deep(h4),
 .body :deep(h5),
 .body :deep(h6) {
-  margin: 1.5rem 0 0.75rem;
-  line-height: 1.3;
+  margin: 2em 0 0.75em;
+  font-weight: 700;
+  line-height: 1.35;
   scroll-margin-top: 76px;
 }
 
-/* 浏览器默认 2em 比文章标题（1.875rem）还大，收到略小于它，同时仍明显大于二级标题（1.5em） */
+/* 正文的章节从 h1 开始；各级逐档递减，h1 始终小于文章标题，最低一级与正文同大 */
 .body :deep(h1) {
-  font-size: 1.75rem;
+  font-size: clamp(1.625rem, 3vw, 1.875rem);
+}
+
+.body :deep(h2) {
+  font-size: 1.4375rem;
+}
+
+.body :deep(h3) {
+  font-size: 1.25rem;
+}
+
+.body :deep(h4),
+.body :deep(h5),
+.body :deep(h6) {
+  font-size: 1.125rem;
+}
+
+/* 正文开头的元素不再叠加上外边距，与 .meta 的间距由后者决定 */
+.body :deep(> :first-child) {
+  margin-top: 0;
 }
 
 .body :deep(p) {
-  margin: 0.75rem 0;
+  margin: 1.2em 0;
 }
 
 /* 正文链接平时只靠颜色区分、hover 才加下划线，免得裸链接多时满屏下划线；断行由 .body 负责。 */
@@ -877,6 +917,8 @@ watch(theme, () => renderMermaid(bodyRef.value))
   border-radius: 6px;
   overflow-x: auto;
   tab-size: 4;
+  /* 代码不随正文放大 */
+  font-size: 1rem;
   line-height: 1.6;
 }
 
@@ -1008,6 +1050,8 @@ watch(theme, () => renderMermaid(bodyRef.value))
 /* mermaid 图表：居中展示，窄屏时可横向滚动（svg 有固定的最小宽度） */
 .body :deep(.mermaid-block) {
   margin: 1.25rem 0;
+  /* 图内文字继承此处字体（见 mermaid.js），须与渲染时测量文字宽度所用的字体一致，否则会溢出图框 */
+  font-family: var(--font-sans);
   overflow-x: auto;
   text-align: center;
 }
@@ -1023,6 +1067,10 @@ watch(theme, () => renderMermaid(bodyRef.value))
   max-width: 100%;
   overflow-x: auto;
   border-collapse: collapse;
+  /* 表格信息密集，用无衬线小字，比宋体更易扫读 */
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  line-height: 1.7;
 }
 
 .body :deep(th),

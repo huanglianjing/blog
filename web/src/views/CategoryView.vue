@@ -162,7 +162,8 @@ onMounted(fetchCategories)
 
 .card-name {
   min-width: 0;
-  font-size: 1.1rem;
+  font-family: var(--font-serif);
+  font-size: 1.2rem;
   font-weight: 600;
   color: var(--text-title);
   text-decoration: none;
@@ -199,7 +200,8 @@ onMounted(fetchCategories)
   margin: 0.75rem 0 0;
   padding: 0.6rem 0 0;
   border-top: 1px solid var(--border-card);
-  font-size: 0.9rem;
+  font-family: var(--font-serif);
+  font-size: 0.95rem;
   line-height: 1.8;
   /* 始终预留 CategoryRecentSize（3）行的高度，文章不足 3 篇的分类卡片也与其他卡片等高。 */
   box-sizing: content-box;

@@ -58,8 +58,10 @@ defineProps({
 
 .article-link {
   display: inline-block;
+  font-family: var(--font-serif);
   font-size: 1.35rem;
   font-weight: 600;
+  line-height: 1.45;
   color: var(--text);
   text-decoration: none;
   transition: color 0.2s ease;
@@ -104,6 +106,9 @@ defineProps({
 .article-meta .category,
 .article-meta .tag {
   pointer-events: auto;
+  font-family: var(--font-serif);
+  font-size: 0.85rem;
+  font-weight: 500;
 }
 
 .article-meta .category {
@@ -136,8 +141,9 @@ defineProps({
 .article-summary {
   margin: 0.6rem 0 0;
   color: var(--text-secondary);
-  font-size: 0.9rem;
-  line-height: 1.6;
+  font-family: var(--font-serif);
+  font-size: 0.95rem;
+  line-height: 1.8;
   /* 最多展示四行，超出省略 */
   display: -webkit-box;
   -webkit-line-clamp: 4;
