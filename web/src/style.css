@@ -218,6 +218,27 @@ html.theme-expanding * {
   transition: none !important;
 }
 
+/* 主题图标在扩散期间单独成层：留在整页快照里会被遮罩盖住，等露出来时变形动画早已播完。 */
+html.theme-expanding .theme-icon {
+  view-transition-name: theme-icon;
+}
+
+/* 只显示新图标（它是实时画面，能看到变形），不与旧图标交叉淡化 */
+::view-transition-group(theme-icon),
+::view-transition-new(theme-icon) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(theme-icon) {
+  display: none;
+}
+
+/* 图标颜色随背后的波纹渐变过去，不在点击瞬间突变 */
+html.theme-expanding .theme-btn {
+  transition: color 0.5s ease !important;
+}
+
 * {
   margin: 0;
   padding: 0;

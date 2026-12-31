@@ -567,6 +567,7 @@ watch(theme, () => renderMermaid(bodyRef.value))
   position: sticky;
   top: 76px;
   max-height: calc(100vh - 96px);
+  font-family: var(--font-serif);
   overflow-y: auto;
   outline: none; /* 只在展开抽屉时由脚本聚焦，不需要焦点框 */
 }
@@ -765,12 +766,11 @@ article {
 
 .title {
   font-family: var(--font-serif);
-  font-size: clamp(1.875rem, 4.4vw, 2.75rem);
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
   font-weight: 600;
   line-height: 1.24;
   letter-spacing: -0.01em;
   -webkit-font-smoothing: antialiased;
-  text-wrap: balance;
   overflow-wrap: anywhere;
   color: var(--text-title);
   margin: 0 0 1.25rem;
@@ -1106,8 +1106,8 @@ article {
   max-width: 100%;
   overflow-x: auto;
   border-collapse: collapse;
-  /* 表格信息密集，用无衬线小字，比宋体更易扫读 */
-  font-family: var(--font-sans);
+  /* 字体随正文，字号小一档；小字不用正文的 antialiased，否则笔画太细 */
+  -webkit-font-smoothing: auto;
   font-size: var(--fs-md);
   line-height: 1.7;
 }

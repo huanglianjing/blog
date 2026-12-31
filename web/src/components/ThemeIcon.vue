@@ -20,7 +20,7 @@ const props = defineProps({
   moon: { type: Boolean, required: true },
 })
 
-// 与 theme.js 的圆形扩散动画时长一致
+// 变形时长（ms），须短于 theme.js 的 EXPAND_MS：扩散结束前图标要变完。扩散期间图标单独成层，见 style.css 的 .theme-icon
 const DURATION = 500
 // 光线在进度的前 60% 内完成消失，余下时间留给月牙成形
 const RAY_END = 0.6
@@ -111,6 +111,7 @@ const rays = computed(() => {
 
 <template>
   <svg
+    class="theme-icon"
     viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"
     fill="none" stroke="currentColor" stroke-width="2"
     stroke-linecap="round" stroke-linejoin="round"

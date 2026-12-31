@@ -461,6 +461,7 @@ defineExpose({ show, close, isOpen })
 }
 
 .more {
+  font-family: var(--font-serif);
   flex: none;
   font-size: var(--fs-sm);
   color: var(--text-secondary);
