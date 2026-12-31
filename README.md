@@ -17,6 +17,24 @@ make clean
 
 # 博客部署
 
+先设置以下环境变量，也可以在 ~/.bashrc 写好
+
+```bash
+export BLOG_SERVER_IP=服务器ip
+export BLOG_SERVER_USER=用户名
+export BLOG_SERVER_PASSWORD='密码'
+```
+
+执行脚本一次完成下面的全部步骤（依赖 `sshpass`，服务器信息从环境变量读取）：
+
+```bash
+./script/deploy_blog.sh
+```
+
+脚本每次都会重启后端服务。初次部署前需先在服务器上配置好下文的 systemd 服务。
+
+也可以手动逐步执行：
+
 ```bash
 # 1. 将前后端编译并打包至 blog.tar.gz
 make release
@@ -139,6 +157,14 @@ nginx -s reload
 ```
 
 # 文章部署
+
+执行脚本一次完成下面的全部步骤（环境变量同「博客部署」）：
+
+```bash
+./script/deploy_article.sh
+```
+
+也可以手动逐步执行：
 
 ```bash
 # 1. 去到 article 仓库的父级目录，这里的 article 仓库和本仓库平级

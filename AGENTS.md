@@ -23,6 +23,10 @@
 │       ├── components/  // 复用组件（TopBar、SearchDialog、Pagination、ArticleList、CategoryCover、ContactLinks）
 │       ├── router/      // vue-router 配置
 │       └── style.css    // 全局样式
+├── script/
+│   ├── common.sh          // 部署脚本公共部分：校验环境变量、封装密码登录
+│   ├── deploy_blog.sh     // 博客部署：编译打包、上传解压、重启后端服务
+│   └── deploy_article.sh  // 文章部署：打包上传 article 仓库，在服务器上转换写库
 ├── Makefile             // 交叉编译 + 前端构建 + 打包发布
 └── README.md            // 部署说明（打包、Nginx、文章部署）
 ```
