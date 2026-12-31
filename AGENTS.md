@@ -113,6 +113,7 @@ npm run build               # 生产构建到 web/dist
 - **蒙多彩蛋**：在首页鼠标悬停顶栏站点名时字母会抖动，按住 2 秒逐渐变紫，随后原地炸开变成蒙多医生，跳到主体左侧空白处（没有空白时为顶栏下的左上角）跑动、做动作，不进入顶栏和主体，可拖动，放下后改在新位置附近活动（半径为 `MundoPet.vue` 的 `ROAM`）；拖回站点名即变回文字，切换页面时保留、刷新后消失。长按逻辑在 `TopBar.vue`，共享状态在 `web/src/mundo/state.js`，按需加载在 `web/src/mundo/load.js`，three 场景在 `web/src/mundo/scene.js`，行为与变身动画在 `components/MundoPet.vue`。有写实（`real`）与像素（`pixel`，约为写实版 2/3 大小）两种画风，共用同一模型、动画与行为；**目前固定只出像素风**，写实风代码有意保留、不要当死代码删掉，把 `MundoPet.vue` 的 `SWITCHABLE` 改为 `true` 即恢复每次召唤轮换、双击原地切换（上次的画风记在 localStorage 的 `mundo-style`）；像素风由 `web/src/mundo/pixel.js` 的后处理实时生成（低分辨率 + 固定调色板 + 描边），没有单独的精灵图。three 和模型（gzip 后共约 0.6MB）**只在鼠标停在站点名上或按下时才并行下载**，不要在首屏代码里静态 import `scene.js`。模型 `web/src/assets/mundo/mundo.glb` 由 `web/scripts/trim-mundo.mjs` 从原始 glb 精简而来（去掉隐藏部件、法线、未用到的动画和不变的轨道，用法见脚本头部），代码里能播的只有其中保留的动画。
 - 顶栏栏目写在 `TopBar.vue` 顶部的 `NAV_ITEMS` 数组，宽屏平铺与窄屏菜单共用，增加栏目只改这里（另配路由和页面）。宽度小于 768px 时栏目收进顶栏最右侧的菜单按钮，主题和搜索图标始终留在外面；断点在脚本的 `NARROW` 与样式的 `@media` 各写一份，须同步修改。768px 下约可平铺 6 个两字栏目，再多或名称更长就调大断点。
 - 顶栏、各页主体、页脚的最大宽度统一用 [web/src/style.css](web/src/style.css) 的 `--page-width`，新页面也用它，不要另写固定宽度。
+- 字体在 [web/src/style.css](web/src/style.css) 定义为 `--font-sans`（全站默认）与 `--font-serif`（思源宋体，用于顶栏、文章列表的标题和摘要、首页各块标题、分类页卡片、标签页、搜索浮层与搜索结果页、文章详情页的标题和正文，以及文章标题下方的分类和标签）。宋体由 `main.js` 动态引入 `@fontsource-variable/noto-serif-sc` 自托管，按字符分片、用到才下载，**不要**改成静态 import，否则约 150KB 的样式表会阻塞首屏；代码块、表格、mermaid 图、目录、日期、篇数不用宋体。
 - 前端整体为浅色设计、已做移动端适配（viewport、流式布局、表格横向滚动、长内容断行）；改样式时注意别破坏窄屏表现。
 
 ## 验证改动
