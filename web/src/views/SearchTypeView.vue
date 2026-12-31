@@ -109,7 +109,7 @@ watch([keyword, type], () => fetchList(0), { immediate: true })
 
 .search-for {
   margin: 0 0 1rem;
-  font-size: 0.9rem;
+  font-size: var(--fs-md);
 }
 
 .back {
@@ -131,7 +131,7 @@ watch([keyword, type], () => fetchList(0), { immediate: true })
 .group-title {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: 1.1rem;
+  font-size: var(--fs-lg);
   font-weight: 600;
   color: var(--text-secondary);
 }

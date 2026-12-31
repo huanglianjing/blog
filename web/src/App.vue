@@ -61,7 +61,7 @@ const MundoPet = defineAsyncComponent(() => import('./components/MundoPet.vue'))
   padding: 0.75rem 0;
   background: var(--bg);
   border-top: 1px solid var(--border-subtle);
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   color: var(--text-muted);
 }
 

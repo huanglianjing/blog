@@ -1,6 +1,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import ContactLinks from '../components/ContactLinks.vue'
+import { formatDate } from '../date'
 import { vReveal } from '../reveal'
 
 const articles = ref([])
@@ -23,11 +24,6 @@ async function fetchRecent() {
   } finally {
     loading.value = false
   }
-}
-
-// 日期列展示为 2026.12.13，与等宽字体搭配更紧凑。
-function dotDate(date) {
-  return date.replaceAll('-', '.')
 }
 
 onMounted(fetchRecent)
@@ -58,7 +54,7 @@ onMounted(fetchRecent)
                 class="log-link"
                 :to="`/article/${encodeURIComponent(article.title)}`"
               >
-                <time class="log-date" :datetime="article.date">{{ dotDate(article.date) }}</time>
+                <time class="log-date" :datetime="article.date">{{ formatDate(article.date) }}</time>
                 <div class="log-body">
                   <h3 class="log-title">{{ article.title }}</h3>
                   <p v-if="article.summary" class="log-summary">{{ article.summary }}</p>
@@ -113,15 +109,15 @@ onMounted(fetchRecent)
   font-size: clamp(1.75rem, 4.6vw, 2.25rem);
   font-weight: 700;
   line-height: 1.15;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.01em;
   color: var(--text-title);
 }
 
 .more {
   flex: none;
   padding-bottom: 2px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.85rem;
+  font-family: var(--font-serif);
+  font-size: var(--fs-sm);
   color: var(--text-secondary);
   text-decoration: none;
   border-bottom: 1px solid var(--border-strong);
@@ -190,16 +186,17 @@ onMounted(fetchRecent)
 }
 
 .log-date {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.8rem;
+  font-family: var(--font-serif);
+  font-size: var(--fs-sm);
   line-height: 1.6;
-  color: var(--text-muted);
+  color: var(--text-hint);
 }
 
+/* 标题与摘要的字体、字号、颜色同 ArticleList.vue，调整时两处同步改 */
 .log-title {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: 1.2rem;
+  font-size: 1.35rem;
   font-weight: 600;
   line-height: 1.45;
   color: var(--text);
@@ -210,9 +207,9 @@ onMounted(fetchRecent)
 .log-summary {
   margin: 0.35rem 0 0;
   font-family: var(--font-serif);
-  font-size: 0.95rem;
+  font-size: var(--fs-md);
   line-height: 1.8;
-  color: var(--text-secondary);
+  color: var(--text-summary);
   overflow-wrap: anywhere;
   /* 最多展示两行，超出省略 */
   display: -webkit-box;
@@ -223,7 +220,7 @@ onMounted(fetchRecent)
 }
 
 .log-go {
-  font-size: 1.1rem;
+  font-size: var(--fs-lg);
   line-height: 1;
   text-align: right;
   color: var(--text-disabled);

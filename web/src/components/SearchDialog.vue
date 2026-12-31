@@ -3,6 +3,7 @@ import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import HighlightText from './HighlightText.vue'
 import SearchNameList from './SearchNameList.vue'
+import { formatDate } from '../date'
 
 // 停止输入多久后才发起搜索。
 const DEBOUNCE_MS = 500
@@ -262,7 +263,7 @@ defineExpose({ show, close, isOpen })
                 <li v-for="a in g.data.list" :key="a.id">
                   <RouterLink class="title-link" :to="`/article/${encodeURIComponent(a.title)}`">
                     <HighlightText class="title-text" :text="a.title" :keyword="result.keyword" />
-                    <span class="date">{{ a.date }}</span>
+                    <span class="date">{{ formatDate(a.date) }}</span>
                   </RouterLink>
                 </li>
               </ul>
@@ -388,7 +389,7 @@ defineExpose({ show, close, isOpen })
   min-width: 0;
   padding: 0.9rem 0;
   font-family: var(--font-serif);
-  font-size: 1.05rem;
+  font-size: var(--fs-lg);
   color: var(--text);
   background: none;
   border: none;
@@ -454,14 +455,14 @@ defineExpose({ show, close, isOpen })
 
 .group-title {
   font-family: var(--font-serif);
-  font-size: 0.875rem;
+  font-size: var(--fs-md);
   font-weight: 600;
   color: var(--text-muted);
 }
 
 .more {
   flex: none;
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   color: var(--text-secondary);
   text-decoration: none;
   transition: color 0.2s ease;
@@ -502,9 +503,10 @@ defineExpose({ show, close, isOpen })
 }
 
 .date {
+  font-family: var(--font-serif);
   flex: none;
-  font-size: 0.8rem;
-  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  color: var(--text-hint);
 }
 
 .hint {

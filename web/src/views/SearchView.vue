@@ -124,14 +124,14 @@ watch(keyword, fetchOverview, { immediate: true })
 .group-title {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: 1.1rem;
+  font-size: var(--fs-lg);
   font-weight: 600;
   color: var(--text);
 }
 
 .more {
   flex: none;
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   color: var(--text-secondary);
   text-decoration: none;
   transition: color 0.2s ease;

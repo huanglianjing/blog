@@ -1,5 +1,6 @@
 <script setup>
 import HighlightText from './HighlightText.vue'
+import { formatDate } from '../date'
 
 // 文章列表，各列表页共用（首页「最近的文章」另有样式）；keyword 仅搜索结果传入，用于高亮。
 defineProps({
@@ -20,7 +21,7 @@ defineProps({
         </span>
       </RouterLink>
       <div class="article-meta">
-        <span class="date">{{ article.date }}</span>
+        <span class="date">{{ formatDate(article.date) }}</span>
         <RouterLink
           v-if="article.category_name"
           class="category"
@@ -96,18 +97,19 @@ defineProps({
   align-items: center;
   gap: 0.5rem;
   margin-top: 0.5rem;
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
 }
 
 .article-meta .date {
-  color: var(--text-muted);
+  font-family: var(--font-serif);
+  color: var(--text-hint);
 }
 
 .article-meta .category,
 .article-meta .tag {
   pointer-events: auto;
   font-family: var(--font-serif);
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   font-weight: 500;
 }
 
@@ -140,9 +142,9 @@ defineProps({
 
 .article-summary {
   margin: 0.6rem 0 0;
-  color: var(--text-secondary);
+  color: var(--text-summary);
   font-family: var(--font-serif);
-  font-size: 0.95rem;
+  font-size: var(--fs-md);
   line-height: 1.8;
   /* 最多展示四行，超出省略 */
   display: -webkit-box;

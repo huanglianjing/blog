@@ -263,10 +263,8 @@ function onSearchShortcut(e) {
   openSearch()
 }
 
-// 以按钮几何中心（而非鼠标落点）作扩散圆心，键盘触发时也能从同一处扩散。
 function onThemeClick(e) {
-  const r = e.currentTarget.getBoundingClientRect()
-  toggleTheme({ x: r.left + r.width / 2, y: r.top + r.height / 2 })
+  toggleTheme(e.currentTarget)
 }
 
 onMounted(() => {
@@ -634,7 +632,7 @@ a.crumb:hover {
   align-self: stretch;
   padding: 0 0.75rem;
   margin: 0 -0.75rem;
-  font-size: 1.05rem;
+  font-size: var(--fs-lg);
   font-weight: 500;
   color: var(--text-secondary);
   text-decoration: none;
@@ -707,7 +705,7 @@ a.crumb:hover {
   border: 1px solid var(--border-strong);
   border-radius: 4px;
   box-shadow: 0 2px 8px var(--shadow);
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   white-space: nowrap;
   pointer-events: none;
   visibility: hidden;
@@ -840,7 +838,7 @@ a.crumb:hover {
   }
 
   .crumbs {
-    font-size: 0.95rem;
+    font-size: var(--fs-md);
   }
 
   .menu {

@@ -5,6 +5,7 @@ import hljs from 'highlight.js/lib/common'
 // 浅色为基线主题，深色主题的选择器带 html[data-theme='dark'] 前缀覆盖其上。
 import 'highlight.js/styles/vs.css'
 import '../assets/hljs-dark.css'
+import { formatDate } from '../date'
 import { renderMermaid } from '../mermaid'
 import { INTERRUPT_EVENTS, isScrolling, smoothScrollTo, stopScroll } from '../smoothScroll'
 import { theme } from '../theme'
@@ -366,7 +367,7 @@ watch(theme, () => renderMermaid(bodyRef.value))
         <article v-else-if="detail">
           <h1 class="title">{{ detail.title }}</h1>
           <div class="meta">
-            <span class="date">{{ detail.date }}</span>
+            <span class="date">{{ formatDate(detail.date) }}</span>
             <RouterLink
               v-if="detail.category_name"
               class="category"
@@ -577,7 +578,7 @@ watch(theme, () => renderMermaid(bodyRef.value))
 }
 
 .toc-title {
-  font-size: 0.9rem;
+  font-size: var(--fs-md);
   font-weight: 600;
   color: var(--text);
   margin: 0 0 0.75rem;
@@ -593,7 +594,7 @@ watch(theme, () => renderMermaid(bodyRef.value))
 .toc-item a {
   display: block;
   padding: 0.25rem 0 0.25rem 0.75rem;
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   line-height: 1.4;
   color: var(--text-secondary);
   text-decoration: none;
@@ -676,7 +677,7 @@ watch(theme, () => renderMermaid(bodyRef.value))
   .toc-item a {
     padding-top: 0.5rem;
     padding-bottom: 0.5rem;
-    font-size: 0.8rem;
+    font-size: var(--fs-sm);
     white-space: normal;
     overflow-wrap: anywhere;
   }
@@ -757,15 +758,20 @@ watch(theme, () => renderMermaid(bodyRef.value))
   color: var(--error);
 }
 
+/* 限制行宽：正文 18px 时一行约 44 个汉字。有目录时正文本就这么宽，主要约束没有目录的文章。 */
+article {
+  max-width: 50rem;
+}
+
 .title {
   font-family: var(--font-serif);
   font-size: clamp(1.875rem, 4.4vw, 2.75rem);
   font-weight: 600;
   line-height: 1.24;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased;
   text-wrap: balance;
   overflow-wrap: anywhere;
-  -webkit-font-smoothing: antialiased;
   color: var(--text-title);
   margin: 0 0 1.25rem;
 }
@@ -778,17 +784,18 @@ watch(theme, () => renderMermaid(bodyRef.value))
   padding-bottom: 1rem;
   margin-bottom: 1.5rem;
   border-bottom: 1px solid var(--border);
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
 }
 
 .date {
-  color: var(--text-muted);
+  font-family: var(--font-serif);
+  color: var(--text-hint);
 }
 
 .category,
 .tag {
   font-family: var(--font-serif);
-  font-size: 0.9rem;
+  font-size: var(--fs-md);
   font-weight: 500;
 }
 
@@ -825,6 +832,7 @@ watch(theme, () => renderMermaid(bodyRef.value))
   font-family: var(--font-serif);
   font-size: 1.125rem;
   line-height: 1.95;
+  /* 仅 macOS 有效，会让笔画变细：只用于大字号的文章标题与正文，列表等小字用了会看不清 */
   -webkit-font-smoothing: antialiased;
   /* 长链接 / 长单词允许断行，避免撑破视口 */
   overflow-wrap: break-word;
@@ -837,7 +845,7 @@ watch(theme, () => renderMermaid(bodyRef.value))
 .body :deep(h4),
 .body :deep(h5),
 .body :deep(h6) {
-  margin: 2em 0 0.75em;
+  margin: 2em 0 0.5em;
   font-weight: 700;
   line-height: 1.35;
   scroll-margin-top: 76px;
@@ -869,6 +877,33 @@ watch(theme, () => renderMermaid(bodyRef.value))
 
 .body :deep(p) {
   margin: 1.2em 0;
+}
+
+/* 标题上松下紧，靠间距看出归属：紧随其后的元素不带上外边距，否则会把标题的下间距撑开。
+   代码块等的选择器优先级更高，故用 !important。 */
+.body :deep(:is(h1, h2, h3, h4, h5, h6) + :not(h1, h2, h3, h4, h5, h6)) {
+  margin-top: 0 !important;
+}
+
+/* 标题紧跟标题（如章标题后直接是节标题）时收紧，免得像两个不相干的章节 */
+.body :deep(:is(h1, h2, h3, h4, h5, h6) + :is(h1, h2, h3, h4, h5, h6)) {
+  margin-top: 0.75em;
+}
+
+.body :deep(blockquote) {
+  margin: 1.2em 0;
+  padding-left: 1em;
+  color: var(--text-secondary);
+  border-left: 3px solid var(--border-strong);
+}
+
+/* 引用块首尾不留段落外边距，竖线与文字等高 */
+.body :deep(blockquote > :first-child) {
+  margin-top: 0;
+}
+
+.body :deep(blockquote > :last-child) {
+  margin-bottom: 0;
 }
 
 /* 正文链接平时只靠颜色区分、hover 才加下划线，免得裸链接多时满屏下划线；断行由 .body 负责。 */
@@ -923,12 +958,16 @@ watch(theme, () => renderMermaid(bodyRef.value))
 }
 
 .body :deep(code) {
+  /* 代码按原样显示，不在中英文之间补空隙，以免等宽对齐错位 */
+  text-autospace: no-autospace;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.9em;
 }
 
 /* 行内代码：灰底描边圆角，与代码块区分（pre 内的 code 由 pre 提供背景） */
 .body :deep(:not(pre) > code) {
+  /* 等宽字体的小写字母比宋体高，缩小一档才与正文视觉等大 */
+  font-size: 0.85em;
   background: var(--bg-inline-code);
   border: 1px solid var(--border-inline-code);
   padding: 0.15em 0.4em;
@@ -987,7 +1026,7 @@ watch(theme, () => renderMermaid(bodyRef.value))
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
 }
 
 .body :deep(.code-lang) {
@@ -1069,7 +1108,7 @@ watch(theme, () => renderMermaid(bodyRef.value))
   border-collapse: collapse;
   /* 表格信息密集，用无衬线小字，比宋体更易扫读 */
   font-family: var(--font-sans);
-  font-size: 0.9375rem;
+  font-size: var(--fs-md);
   line-height: 1.7;
 }
 

@@ -1,6 +1,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import CategoryCover from '../components/CategoryCover.vue'
+import { formatDate } from '../date'
 
 const categories = ref([])
 const loading = ref(false)
@@ -22,11 +23,6 @@ async function fetchCategories() {
   } finally {
     loading.value = false
   }
-}
-
-// 后端日期形如 "2026-10-26 22:19:19"，卡片上只展示日期部分。
-function dateOnly(date) {
-  return date.slice(0, 10)
 }
 
 function categoryPath(name) {
@@ -51,7 +47,7 @@ onMounted(fetchCategories)
             <RouterLink class="card-name" :to="categoryPath(c.name)">{{ c.name }}</RouterLink>
             <span class="card-count">{{ c.count }} 篇</span>
           </div>
-          <p v-if="c.latest_date" class="card-meta">最近更新 {{ dateOnly(c.latest_date) }}</p>
+          <p v-if="c.latest_date" class="card-meta">最近更新 {{ formatDate(c.latest_date) }}</p>
 
           <ul class="recent-list">
             <li v-for="a in c.recent" :key="a.title">
@@ -184,14 +180,16 @@ onMounted(fetchCategories)
 }
 
 .card-count {
+  font-family: var(--font-serif);
   flex-shrink: 0;
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   color: var(--text-hint);
 }
 
 .card-meta {
+  font-family: var(--font-serif);
   margin: 0.25rem 0 0;
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   color: var(--text-hint);
 }
 
@@ -201,7 +199,7 @@ onMounted(fetchCategories)
   padding: 0.6rem 0 0;
   border-top: 1px solid var(--border-card);
   font-family: var(--font-serif);
-  font-size: 0.95rem;
+  font-size: var(--fs-md);
   line-height: 1.8;
   /* 始终预留 CategoryRecentSize（3）行的高度，文章不足 3 篇的分类卡片也与其他卡片等高。 */
   box-sizing: content-box;

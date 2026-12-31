@@ -6,8 +6,16 @@
   --font-serif: "Noto Serif SC Variable", "Noto Serif SC", "Songti SC", STSong,
     Georgia, serif;
   font-family: var(--font-sans);
+  /* 汉字与西文、数字之间自动留空隙，已手动加空格处不叠加；旧浏览器忽略 */
+  text-autospace: normal;
   /* 随主题切换，使表单控件 / 滚动条配色跟随明暗 */
   color-scheme: light;
+
+  /* 小字号档位：界面文字从这几档里选，不要另写相近的值；大标题、标签云、文章正文各自定义 */
+  --fs-xs: 0.75rem; /* 页脚、编号、代码语言 */
+  --fs-sm: 0.85rem; /* 日期、篇数、目录等辅助信息 */
+  --fs-md: 0.95rem; /* 摘要、列表项、标签、表格 */
+  --fs-lg: 1.1rem; /* 栏目名、分组标题、输入框 */
 
   /* 页面内容区最大宽度（含左右内边距）：顶栏、各页主体、页脚共用，调整整站宽窄只改这里 */
   --page-width: 1100px;
@@ -61,6 +69,8 @@
   --text-emphasis: #111111;
   --text-title: #222222;
   --text-secondary: #666666;
+  /* 文章摘要：字小行多，浅色下比 --text-secondary 深一档才看得清 */
+  --text-summary: #555555;
   --text-muted: #999999;
   --text-disabled: #bbbbbb;
   /* 标签 chip 内的文字，比正文略浅 */
@@ -144,6 +154,7 @@
   --text-emphasis: #f0f3f6;
   --text-title: #e6eaef;
   --text-secondary: #9aa4b0;
+  --text-summary: #9aa4b0;
   --text-muted: #7d8794;
   --text-disabled: #5c6673;
   --text-chip: #c3cad3;
@@ -180,7 +191,7 @@ html.theme-switching * {
     color 0.2s ease !important;
 }
 
-/* 主题切换的圆形扩散由 theme.js 加 clip-path，这里关掉默认交叉淡入淡出，以免冲淡圆形边缘。 */
+/* 主题切换由 theme.js 逐帧生成的径向渐变遮罩完成，这里关掉默认交叉淡入淡出，以免整页同时变色、看不出由近及远。 */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
@@ -188,12 +199,12 @@ html.theme-switching * {
   mix-blend-mode: normal;
 }
 
-/* 关掉 group 默认动画：它会插值快照尺寸 / transform，让基于快照盒子的 clip-path 圆心偏离按钮。 */
+/* 关掉 group 默认动画：它会插值快照尺寸 / transform，让基于快照盒子的遮罩圆心偏离按钮。 */
 ::view-transition-group(root) {
   animation: none;
 }
 
-/* 新主题快照盖在旧主题之上，才能靠 clip-path 把它「擦」出来 */
+/* 新主题快照盖在旧主题之上，才能靠遮罩控制各处露出哪一张 */
 ::view-transition-new(root) {
   z-index: 1;
 }

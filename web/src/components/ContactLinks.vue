@@ -10,10 +10,10 @@ const contacts = [
   { name: 'GitHub', handle: 'huanglianjing', href: 'https://github.com/huanglianjing' },
   {
     name: '小红书',
-    handle: '个人主页',
+    handle: 'moondo',
     href: 'https://www.xiaohongshu.com/user/profile/5c3a30180000000007036f85',
   },
-  { name: 'MakerWorld', handle: '@moondo', href: 'https://makerworld.com.cn/zh/@moondo' },
+  { name: 'MakerWorld', handle: 'moondo', href: 'https://makerworld.com.cn/zh/@moondo' },
 ]
 
 const listRef = ref(null)
@@ -135,14 +135,15 @@ function linkAttrs(href) {
 .number {
   margin-bottom: auto;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   letter-spacing: 0.08em;
   color: var(--text-muted);
 }
 
 /* 名称与账号都写死行高：默认行高中英文不同，会让各格文字上下错开 */
 .name {
-  font-size: 1.1rem;
+  font-family: var(--font-serif);
+  font-size: var(--fs-lg);
   line-height: 1.5;
   font-weight: 600;
 }
@@ -150,7 +151,7 @@ function linkAttrs(href) {
 .handle {
   margin-top: 0.35rem;
   overflow: hidden;
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   line-height: 1.5;
   color: var(--text-secondary);
   text-overflow: ellipsis;
@@ -161,7 +162,7 @@ function linkAttrs(href) {
   position: absolute;
   top: 1.05rem;
   right: 1.1rem;
-  font-size: 0.9rem;
+  font-size: var(--fs-md);
   line-height: 1.2;
   color: var(--text-disabled);
   transition: color 0.2s ease, transform 0.2s ease;
@@ -256,7 +257,7 @@ function linkAttrs(href) {
 
 .qr-hint {
   margin-top: 0.6rem;
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   color: var(--text-secondary);
 }
 

@@ -92,7 +92,7 @@ onMounted(fetchTags)
   align-items: baseline;
   padding: 0.35em 0.75em;
   font-family: var(--font-serif);
-  font-size: 0.95rem;
+  font-size: var(--fs-md);
   font-weight: 500;
   color: var(--text);
   background: var(--bg-chip);
