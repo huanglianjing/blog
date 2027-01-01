@@ -358,10 +358,14 @@ onUnmounted(() => {
           @click="menuOpen = !menuOpen"
         >
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-            <path
-              :d="menuOpen ? 'M5 5L19 19M19 5L5 19' : 'M3 6H21M3 12H21M3 18H21'"
-              fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-            />
+            <!-- 上下两条线各拆成左右两半，展开时在中点对折，拼成叉 -->
+            <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path class="bar-mid" d="M3 12H21" />
+              <path class="bar-half top left" d="M12 6H3" />
+              <path class="bar-half top right" d="M12 6H21" />
+              <path class="bar-half bottom left" d="M12 18H3" />
+              <path class="bar-half bottom right" d="M12 18H21" />
+            </g>
           </svg>
         </button>
       </div>
@@ -741,34 +745,75 @@ a.crumb:hover {
   color: var(--accent);
 }
 
-/* 菜单浮框：以 .topbar 为定位基准，在菜单按钮下方，右缘与图标对齐；横屏等高度不足时内部滚动 */
+/*
+ * 三横与叉的切换：展开时中线先淡出，上下两线再从中点折向中心；收起时先展平，中线再淡入。
+ * 每半条线绕中点旋转并移到图标中心，scaleX 把 9 的半线拉到叉臂的长度（7√2 ≈ 9.9）。
+ * 不直接过渡 path 的 d：Safari 不支持。
+ */
+.bar-mid {
+  transition: opacity 0.12s ease 0.2s;
+}
+
+.bar-half {
+  transition: transform 0.24s ease-in-out;
+}
+
+.bar-half.top {
+  --fold-y: 6px;
+  transform-origin: 12px 6px;
+}
+
+.bar-half.bottom {
+  --fold-y: -6px;
+  transform-origin: 12px 18px;
+}
+
+.menu-btn[aria-expanded='true'] .bar-mid {
+  opacity: 0;
+  transition-delay: 0s;
+}
+
+.menu-btn[aria-expanded='true'] .bar-half {
+  transform: translateY(var(--fold-y)) rotate(var(--fold-angle)) scaleX(1.1);
+  transition-delay: 0.08s;
+}
+
+.bar-half.top.left,
+.bar-half.bottom.right {
+  --fold-angle: 45deg;
+}
+
+.bar-half.top.right,
+.bar-half.bottom.left {
+  --fold-angle: -45deg;
+}
+
+/* 菜单面板：以 .topbar 为定位基准，紧贴顶栏下缘与屏幕右侧，底色同页面；横屏等高度不足时内部滚动 */
 .menu {
   position: absolute;
-  top: calc(100% + 6px);
-  right: 1.5rem; /* 与 .topbar-inner 的右内边距一致 */
-  min-width: 9rem;
-  max-height: calc(100vh - 57px - 1rem);
-  max-height: calc(100dvh - 57px - 1rem);
-  padding: 0.35rem; /* 四周留白，让悬停色块与边框隔开 */
+  top: calc(100% + 1px); /* 让出顶栏的下边线 */
+  right: 0;
+  min-width: 8rem;
+  max-height: calc(100vh - 57px);
+  max-height: calc(100dvh - 57px);
+  padding: 0.5rem 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-strong);
-  border-radius: 10px;
-  box-shadow: 0 6px 18px var(--shadow);
+  background: var(--bg);
+  border: solid var(--border-strong);
+  border-width: 0 0 1px 1px; /* 上、右两侧贴边，不需要边线 */
 }
 
 .menu-link {
   display: flex;
   align-items: center;
-  min-height: 44px;
-  padding: 0 0.9rem;
+  min-height: 48px;
+  padding: 0 1.5rem;
   font-size: 1rem;
   font-weight: 500;
   white-space: nowrap;
   color: var(--text);
   text-decoration: none;
-  border-radius: 6px;
   transition: color 0.15s ease, background 0.15s ease;
 }
 
@@ -796,18 +841,35 @@ a.crumb:hover {
   }
 }
 
+/*
+ * 整块面板淡入，同时略微下移到位，收起时反向。clip-path 与位移同步，
+ * 裁掉高出顶栏下缘的部分，否则面板会盖住顶栏的底边。
+ */
 .menu-enter-active,
 .menu-leave-active {
-  transition: opacity 0.15s ease, transform 0.15s ease;
+  --menu-shift: 10px;
+  transition: opacity 0.3s ease-out, transform 0.3s ease-out, clip-path 0.3s ease-out;
+}
+
+.menu-leave-active {
+  transition-duration: 0.2s;
 }
 
 .menu-enter-from,
 .menu-leave-to {
   opacity: 0;
-  transform: translateY(-6px);
+  transform: translateY(calc(-1 * var(--menu-shift)));
+  clip-path: inset(var(--menu-shift) 0 0 0);
+}
+
+.menu-enter-to,
+.menu-leave-from {
+  clip-path: inset(0); /* none 无法参与过渡，须给出明确的起止值 */
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .bar-mid,
+  .bar-half,
   .menu-link,
   .menu-enter-active,
   .menu-leave-active {
@@ -839,10 +901,6 @@ a.crumb:hover {
 
   .crumbs {
     font-size: var(--fs-md);
-  }
-
-  .menu {
-    right: 0.75rem;
   }
 }
 
