@@ -47,6 +47,26 @@ watch(qrOpen, async (open) => {
 
 onBeforeUnmount(unlisten)
 
+/** 各格子依次由小到大浮现，与整块的上移同时进行。 */
+function play() {
+  ;[...listRef.value.children].forEach((el, i) => {
+    el.animate(
+      [
+        { opacity: 0, transform: 'scale(0.86)' },
+        { opacity: 1, transform: 'none' },
+      ],
+      {
+        duration: 600,
+        delay: 120 + i * 80,
+        easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)',
+        fill: 'backwards',
+      },
+    )
+  })
+}
+
+defineExpose({ play })
+
 /** 外链新开标签页，mailto 交给系统处理。 */
 function linkAttrs(href) {
   return href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {}
@@ -82,23 +102,23 @@ function linkAttrs(href) {
 </template>
 
 <style scoped>
-/* 格子之间 1px 的缝隙露出底色，形成分隔线。
+/* 每格用阴影各画一圈 1px 的线，相邻两格的线在 1px 缝隙里重合，形成分隔线；
+ * 不要改成由容器底色透出，否则格子缩放时会露出大片底色。
  * 宽屏一行五格；中等宽度上三下二；手机上邮箱独占一行，其余两两一行，都不留空格子。 */
 .contacts {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 1px;
   margin: 0;
-  padding: 0;
+  padding: 1px;
   list-style: none;
-  background: var(--border-card);
-  border: 1px solid var(--border-card);
 }
 
 .contact-item {
   position: relative; /* 二维码浮框的定位基准 */
   display: flex;
   min-width: 0;
+  box-shadow: 0 0 0 1px var(--border-card);
 }
 
 .contact {

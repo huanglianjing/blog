@@ -8,6 +8,8 @@ import { vReveal } from '../reveal'
 const articles = ref([])
 const total = ref(0)
 const months = ref([])
+const trailRef = ref(null)
+const contactsRef = ref(null)
 const loading = ref(true)
 const error = ref('')
 
@@ -48,26 +50,28 @@ onMounted(async () => {
     <div class="content">
       <p v-if="loading" class="hint loading">加载中…</p>
 
-      <!-- 数据到了再渲染各块：否则列表还没撑开高度，下方的块会误判为已滑到。新增的块同样加 v-reveal。 -->
+      <!-- 数据到了再渲染各块：否则列表还没撑开高度，下方的块会误判为已滑到。新增的块同样加 v-reveal。
+           足迹的柱子、联系方式的格子在所在块出现时各播自己的动画。 -->
       <template v-else>
-        <section v-if="months.length" v-reveal class="block">
-          <WritingTrail :months="months" />
+        <section v-if="months.length" v-reveal="() => trailRef?.play()" class="block">
+          <WritingTrail ref="trailRef" :months="months" />
         </section>
 
-        <section v-reveal class="block">
-          <div class="block-head">
+        <!-- 这一块不整体出现，标题和每篇文章各自依次升起 -->
+        <section class="block">
+          <div v-reveal.stagger class="block-head">
             <h2 class="block-title">最近的文章</h2>
             <RouterLink class="more" to="/article">
               {{ total ? `全部 ${total} 篇` : '全部文章' }} →
             </RouterLink>
           </div>
 
-          <p v-if="error" class="hint error">{{ error }}</p>
-          <p v-else-if="articles.length === 0" class="hint">暂无文章</p>
+          <p v-if="error" v-reveal.stagger class="hint error">{{ error }}</p>
+          <p v-else-if="articles.length === 0" v-reveal.stagger class="hint">暂无文章</p>
 
           <!-- 整行可点的时间线式列表：日期、标题与摘要、箭头三列，窄屏改为单列。 -->
           <ol v-else class="log">
-            <li v-for="article in articles" :key="article.id" class="log-item">
+            <li v-for="article in articles" :key="article.id" v-reveal.stagger class="log-item">
               <RouterLink
                 class="log-link"
                 :to="`/article/${encodeURIComponent(article.title)}`"
@@ -83,11 +87,11 @@ onMounted(async () => {
           </ol>
         </section>
 
-        <section v-reveal class="block">
+        <section v-reveal="() => contactsRef?.play()" class="block">
           <div class="block-head">
             <h2 class="block-title">联系方式</h2>
           </div>
-          <ContactLinks />
+          <ContactLinks ref="contactsRef" />
         </section>
       </template>
     </div>
@@ -172,11 +176,15 @@ onMounted(async () => {
   list-style: none;
   margin: 0;
   padding: 0;
-  border-top: 1px solid var(--border-card);
 }
 
 .log-item {
   border-bottom: 1px solid var(--border-card);
+}
+
+/* 顶部的线跟着第一篇一起出现，不要画在 .log 上 */
+.log-item:first-child {
+  border-top: 1px solid var(--border-card);
 }
 
 .log-link {

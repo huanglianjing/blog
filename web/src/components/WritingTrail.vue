@@ -61,6 +61,31 @@ function pick(e) {
 function leave(e) {
   if (e.pointerType === 'mouse') active.value = -1
 }
+
+// 整块开始出现后稍等一下，再从左到右依次触发各柱子升起。柱子会逐月增多，
+// 故限制从第一根到最后一根的总跨度，间隔随数量缩小。
+const GROW_DELAY = 350
+const GROW_SPAN = 1000
+const GROW_STEP_MAX = 40
+const GROW_MS = 650
+
+const barsRef = ref(null)
+
+function play() {
+  const els = [...barsRef.value.children]
+  const step = Math.min(GROW_STEP_MAX, GROW_SPAN / els.length)
+  els.forEach((el, i) => {
+    el.animate([{ transform: 'scaleY(0)' }, { transform: 'none' }], {
+      pseudoElement: '::before',
+      duration: GROW_MS,
+      delay: GROW_DELAY + i * step,
+      easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)',
+      fill: 'backwards',
+    })
+  })
+}
+
+defineExpose({ play })
 </script>
 
 <template>
@@ -69,6 +94,7 @@ function leave(e) {
     <span class="note" :class="{ active: active >= 0 }">{{ note }}</span>
   </div>
   <div
+    ref="barsRef"
     class="bars"
     role="img"
     :aria-label="`每月文章数柱状图，${since}，共 ${total} 篇，单月最多 ${max} 篇`"
@@ -148,6 +174,7 @@ function leave(e) {
   height: calc(6px + (100% - 6px) * var(--ratio));
   background: var(--accent);
   border-radius: 2px 2px 0 0;
+  transform-origin: 50% 100%; /* 升起动画从底边开始 */
   opacity: calc(0.45 + 0.55 * var(--ratio));
   transition: opacity 0.15s ease;
 }
