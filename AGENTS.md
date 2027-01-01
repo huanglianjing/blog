@@ -119,6 +119,7 @@ npm run build               # 生产构建到 web/dist
 - 顶栏栏目写在 `TopBar.vue` 顶部的 `NAV_ITEMS` 数组，宽屏平铺与窄屏菜单共用，增加栏目只改这里（另配路由和页面）。宽度小于 768px 时栏目收进顶栏最右侧的菜单按钮，主题和搜索图标始终留在外面；断点在脚本的 `NARROW` 与样式的 `@media` 各写一份，须同步修改。768px 下约可平铺 6 个两字栏目，再多或名称更长就调大断点。
 - 顶栏、各页主体、页脚的最大宽度统一用 [web/src/style.css](web/src/style.css) 的 `--page-width`，新页面也用它，不要另写固定宽度。
 - 字体在 [web/src/style.css](web/src/style.css) 定义为 `--font-sans`（全站默认）与 `--font-serif`（思源宋体，用于顶栏、文章列表的标题和摘要、首页各块标题、联系方式的名称、分类页卡片、标签页、搜索浮层与搜索结果页、文章详情页的标题、正文、表格和目录，以及文章标题下方的日期、分类和标签；各处日期、分类卡片的篇数和首页「全部 N 篇」也用它）。宋体由 `main.js` 动态引入 `@fontsource-variable/noto-serif-sc` 自托管，按字符分片、用到才下载，**不要**改成静态 import，否则约 150KB 的样式表会阻塞首屏；代码（含表格里的）和 mermaid 图不用宋体。
+- 文章代码块由 `ArticleDetailView.vue` 的 `enhanceCodeBlocks` 处理：不论长短都显示行号，没有顶部工具栏；语言名和复制按钮浮在右上角，鼠标移入代码块才出现，触屏上常驻。超过 `VISIBLE_MAX_LINES`（30）行的只展示 30 行高，在代码块内部滚动；手机（含横屏）上再限制在屏幕高度的 70% 以内。语言的显示名登记在同文件的 `LANG_NAMES`，未登记的按 markdown 里的原文显示。高亮用 highlight.js 的 `lib/common`，不在其中的语言要在该文件顶部另行引入并注册（`mysql`、`sqlite` 是 `sql` 的别名）；`redis`、`cypher` 没有现成语法，按纯文本显示。行号列横向滚动时固定在左侧（`position: sticky`）。
 - 界面小字号统一用 [web/src/style.css](web/src/style.css) 的 `--fs-xs` / `--fs-sm` / `--fs-md` / `--fs-lg` 四档，不要另写相近的值；大标题、站点名、标签云、文章正文各自定义。日期一律用 [web/src/date.js](web/src/date.js) 的 `formatDate` 显示为 `2026.12.13`，样式统一为宋体、`--fs-sm`、`--text-hint` 色（该字体没有等宽数字，加 `tabular-nums` 无效）。
 - 前端整体为浅色设计、已做移动端适配（viewport、流式布局、表格横向滚动、长内容断行）；改样式时注意别破坏窄屏表现。
 

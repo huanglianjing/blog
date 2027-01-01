@@ -2,6 +2,10 @@
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import hljs from 'highlight.js/lib/common'
+import dockerfile from 'highlight.js/lib/languages/dockerfile'
+import pgsql from 'highlight.js/lib/languages/pgsql'
+import properties from 'highlight.js/lib/languages/properties'
+import protobuf from 'highlight.js/lib/languages/protobuf'
 // 浅色为基线主题，深色主题的选择器带 html[data-theme='dark'] 前缀覆盖其上。
 import 'highlight.js/styles/vs.css'
 import '../assets/hljs-dark.css'
@@ -9,6 +13,15 @@ import { formatDate } from '../date'
 import { renderMermaid } from '../mermaid'
 import { INTERRUPT_EVENTS, isScrolling, smoothScrollTo, stopScroll } from '../smoothScroll'
 import { theme } from '../theme'
+
+// common 只含常用语言，文章里用到的其余语言在此补充（pgsql 自带别名 postgresql）。
+// highlight.js 没有 redis、cypher 的语法，这两种按纯文本显示。
+hljs.registerLanguage('dockerfile', dockerfile)
+hljs.registerLanguage('pgsql', pgsql)
+hljs.registerLanguage('properties', properties)
+hljs.registerLanguage('protobuf', protobuf)
+// MySQL、SQLite 没有单独的语法，按通用 SQL 高亮。
+hljs.registerAliases(['mysql', 'sqlite'], { languageName: 'sql' })
 
 const route = useRoute()
 
@@ -33,6 +46,42 @@ let headingElements = []
 let scrollFrame = 0
 // 跳转的目标标题，用户自行操作前一直保持对齐，见 keepTargetAligned。
 let targetHeading = null
+
+// 超过这个行数的代码块只展示这么多行的高度，其余在代码块内部滚动查看。
+const VISIBLE_MAX_LINES = 30
+
+// 代码块右上角显示的语言名，键为 markdown 里标注的语言；未登记的按原文显示。
+const LANG_NAMES = {
+  assembly: 'Assembly',
+  bash: 'Bash',
+  c: 'C',
+  cpp: 'C++',
+  css: 'CSS',
+  cypher: 'Cypher',
+  dockerfile: 'Dockerfile',
+  go: 'Go',
+  html: 'HTML',
+  ini: 'INI',
+  java: 'Java',
+  javascript: 'JavaScript',
+  json: 'JSON',
+  lua: 'Lua',
+  makefile: 'Makefile',
+  markdown: 'Markdown',
+  mysql: 'MySQL',
+  postgresql: 'PostgreSQL',
+  properties: 'Properties',
+  protobuf: 'Protobuf',
+  python: 'Python',
+  redis: 'Redis',
+  shell: 'Shell',
+  sql: 'SQL',
+  sqlite: 'SQLite',
+  toml: 'TOML',
+  typescript: 'TypeScript',
+  xml: 'XML',
+  yaml: 'YAML',
+}
 
 // 复制按钮的两个图标：默认双层方框，复制成功后切换为对勾（由 .copied 控制显隐）。
 const COPY_ICON_SVG = `
@@ -125,9 +174,11 @@ function enhanceCodeBlocks() {
       if (cls) lang = cls.slice('language-'.length)
     }
 
+    const original = (code ?? pre).textContent
+    const lineCount = original.replace(/\n$/, '').split('\n').length
+
     // 语法高亮：只按 markdown 中明确标注的语言高亮。
     if (code) {
-      const original = code.textContent
       if (lang && hljs.getLanguage(lang)) {
         try {
           code.innerHTML = hljs.highlight(original, { language: lang }).value
@@ -140,7 +191,6 @@ function enhanceCodeBlocks() {
       }
 
       // 行号列：代码不换行，物理行即逻辑行，用独立 gutter 保证对齐。
-      const lineCount = original.replace(/\n$/, '').split('\n').length
       const gutter = document.createElement('span')
       gutter.className = 'code-gutter'
       gutter.setAttribute('aria-hidden', 'true')
@@ -148,9 +198,15 @@ function enhanceCodeBlocks() {
       pre.insertBefore(gutter, code)
     }
 
-    // 用一个容器包裹 pre，工具栏绝对定位在右上角。
+    // 用一个容器包裹 pre，语言标签和复制按钮浮在容器右上角，不随代码滚动。
     const wrapper = document.createElement('div')
     wrapper.className = 'code-block'
+    if (lineCount > VISIBLE_MAX_LINES) {
+      wrapper.classList.add('tall')
+      wrapper.style.setProperty('--visible-lines', VISIBLE_MAX_LINES)
+      // 可聚焦后才能用键盘滚动。
+      pre.tabIndex = 0
+    }
 
     const bar = document.createElement('div')
     bar.className = 'code-bar'
@@ -158,7 +214,7 @@ function enhanceCodeBlocks() {
     if (lang) {
       const label = document.createElement('span')
       label.className = 'code-lang'
-      label.textContent = lang
+      label.textContent = LANG_NAMES[lang.toLowerCase()] ?? lang
       bar.appendChild(label)
     }
 
@@ -986,11 +1042,24 @@ article {
 /* 代码块内部用 flex 布局：左侧行号列 + 右侧代码 */
 .body :deep(.code-block pre) {
   display: flex;
+  /* 限高时行号列仍按全部行数撑开，不被压到可见高度，否则底色只盖住前面的行 */
+  align-items: flex-start;
 }
 
-/* 行号列：不换行、不可选中，随代码等高对齐 */
+/* 左侧内边距交给行号列，横向滚动时代码才不会从行号左边露出来 */
+.body :deep(.code-block pre:has(> .code-gutter)) {
+  padding-left: 0;
+}
+
+/* 行号列：不换行、不可选中，随代码等高对齐；横向滚动时固定在左侧，用底色盖住经过的代码 */
 .body :deep(.code-gutter) {
+  position: sticky;
+  left: 0;
   flex: 0 0 auto;
+  padding-left: 1rem;
+  background: var(--bg-code);
+  /* 向左多盖 1px，页面缩放时左边缘才不会透出代码的残影 */
+  box-shadow: -1px 0 var(--bg-code);
   padding-right: 1rem;
   margin-right: 1rem;
   border-right: 1px solid var(--gutter-border);
@@ -1007,42 +1076,96 @@ article {
   flex: 1 1 auto;
 }
 
-/* 代码块容器：工具栏 + pre，工具栏在右上角展示语言和复制按钮 */
+/* 代码块容器：pre + 浮在右上角的语言和复制按钮，边框和圆角由容器统一提供 */
 .body :deep(.code-block) {
   position: relative;
   margin: 0.75rem 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  overflow: hidden;
 }
 
 .body :deep(.code-block) pre {
   margin: 0;
-  /* 顶部留出工具栏高度，避免代码被遮挡 */
-  padding-top: 2.5rem;
+  padding-top: 0.625rem;
+  padding-bottom: 0.625rem;
+  border: none;
+  border-radius: 0;
 }
 
+/* 限高：行数 × 代码字号（pre 的 0.9 倍）× 行高。上下内边距不计入，
+   底部会露出下一行的上半截，提示还能往下滚。 */
+.body :deep(.code-block.tall pre) {
+  box-sizing: content-box;
+  max-height: calc(var(--visible-lines) * 0.9em * 1.6);
+  overflow-y: auto;
+}
+
+/* 手机（含横屏）上 30 行会占满整屏，手指总落在代码里、难以翻页，
+   故限制在屏幕高度的 70%，不足 30 行的也适用。 */
+@media (max-width: 767px), (max-height: 500px) {
+  .body :deep(.code-block pre) {
+    /* 计入上下内边距共 1.25rem */
+    box-sizing: border-box;
+    max-height: min(calc(var(--visible-lines, 30) * 0.9em * 1.6 + 1.25rem), 70svh);
+    overflow-y: auto;
+  }
+}
+
+/* 容器裁掉了溢出部分，焦点框画在内侧才看得见 */
+.body :deep(.code-block.tall pre:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* 语言和复制按钮：浮在右上角，悬停时才出现（见下方 @media）。
+   首行过长时会从下方经过，用底色一直垫到右边缘，免得右边漏出半个字符。 */
 .body :deep(.code-bar) {
   position: absolute;
-  /* 复制按钮距上、右边缘等距，左侧保留语言标签的缩进。 */
-  inset: 0.5rem 0.5rem auto 0.75rem;
+  /* 与下方 padding 的右值相同，使复制按钮距上、右边缘等距 */
+  top: 0.375rem;
+  right: 0;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 0.375rem;
+  padding: 0 0.375rem 0 0.625rem;
+  background: var(--bg-code);
   font-size: var(--fs-xs);
+  /* 除按钮外不拦截鼠标，不妨碍选中代码 */
+  pointer-events: none;
+}
+
+/* 让开竖向滚动条（宽度见 style.css 的 ::-webkit-scrollbar） */
+.body :deep(.tall .code-bar) {
+  right: 10px;
+}
+
+/* 能悬停的设备：鼠标不在代码块内时隐藏；键盘聚焦到按钮、刚复制完时仍显示 */
+@media (hover: hover) {
+  .body :deep(.code-block:not(:hover) .code-bar:not(:has(:focus-visible, .copied))) {
+    opacity: 0;
+  }
+}
+
+/* 触屏没有悬停，语言和复制按钮常驻；右侧留白，横向滑到底时首行末尾不会被挡住 */
+@media not (hover: hover) {
+  .body :deep(.code-block pre) {
+    padding-right: 7rem;
+  }
 }
 
 .body :deep(.code-lang) {
-  color: var(--text-muted);
+  color: var(--text-secondary);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
 }
 
 .body :deep(.code-copy) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  margin-left: auto;
   width: 1.5rem;
   height: 1.5rem;
+  pointer-events: auto;
   padding: 0;
   color: var(--text-secondary);
   background: transparent;
