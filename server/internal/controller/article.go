@@ -44,6 +44,16 @@ func (c *ArticleController) Recent(ctx *gin.Context) {
 	common.OK(ctx, result)
 }
 
+// Monthly 处理 GET /article/monthly，返回每个月的文章数（首页用），无参数。
+func (c *ArticleController) Monthly(ctx *gin.Context) {
+	result, err := c.svc.Monthly()
+	if err != nil {
+		common.Fail(ctx, 1, err.Error())
+		return
+	}
+	common.OK(ctx, result)
+}
+
 // Detail 处理 GET /article/detail，按标题 title 返回文章详情。
 func (c *ArticleController) Detail(ctx *gin.Context) {
 	title := ctx.Query("title")

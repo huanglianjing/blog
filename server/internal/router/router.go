@@ -21,6 +21,7 @@ func New() *gin.Engine {
 	{
 		article.GET("/list", articleCtrl.List)
 		article.GET("/recent", articleCtrl.Recent)
+		article.GET("/monthly", articleCtrl.Monthly)
 		article.GET("/detail", articleCtrl.Detail)
 	}
 

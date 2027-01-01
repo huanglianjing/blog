@@ -49,6 +49,23 @@ func CountArticles() (int64, error) {
 	return count, nil
 }
 
+// MonthCount 是某个月的文章数，Month 形如 "2026-12"。
+type MonthCount struct {
+	Month string `json:"month"`
+	Count int64  `json:"count"`
+}
+
+// CountArticlesByMonth 按月统计文章数，月份升序，没有文章的月份不返回。
+func CountArticlesByMonth() ([]MonthCount, error) {
+	counts := make([]MonthCount, 0)
+	err := DB.Model(&Article{}).Select("substr(date, 1, 7) AS month, COUNT(*) AS count").
+		Where("date != ''").Group("month").Order("month").Scan(&counts).Error
+	if err != nil {
+		return nil, err
+	}
+	return counts, nil
+}
+
 // ListArticlesByCategory 按分类 id 分页查询文章，日期倒序。
 func ListArticlesByCategory(categoryID int64, offset, limit int) ([]Article, error) {
 	articles := make([]Article, 0)

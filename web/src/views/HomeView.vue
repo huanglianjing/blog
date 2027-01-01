@@ -1,11 +1,13 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import ContactLinks from '../components/ContactLinks.vue'
+import WritingTrail from '../components/WritingTrail.vue'
 import { formatDate } from '../date'
 import { vReveal } from '../reveal'
 
 const articles = ref([])
 const total = ref(0)
+const months = ref([])
 const loading = ref(true)
 const error = ref('')
 
@@ -21,12 +23,24 @@ async function fetchRecent() {
   } catch (e) {
     error.value = e.message || '加载失败'
     articles.value = []
-  } finally {
-    loading.value = false
   }
 }
 
-onMounted(fetchRecent)
+// 写作足迹只是点缀，取不到时整块不显示，不影响其他内容。
+async function fetchMonthly() {
+  try {
+    const resp = await fetch('/api/article/monthly')
+    const data = await resp.json()
+    if (data.code === 0) months.value = data.data.list
+  } catch {
+    months.value = []
+  }
+}
+
+onMounted(async () => {
+  await Promise.all([fetchRecent(), fetchMonthly()])
+  loading.value = false
+})
 </script>
 
 <template>
@@ -36,6 +50,10 @@ onMounted(fetchRecent)
 
       <!-- 数据到了再渲染各块：否则列表还没撑开高度，下方的块会误判为已滑到。新增的块同样加 v-reveal。 -->
       <template v-else>
+        <section v-if="months.length" v-reveal class="block">
+          <WritingTrail :months="months" />
+        </section>
+
         <section v-reveal class="block">
           <div class="block-head">
             <h2 class="block-title">最近的文章</h2>

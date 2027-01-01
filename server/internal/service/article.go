@@ -71,6 +71,20 @@ func (s *ArticleService) Recent() (*ArticleRecentResult, error) {
 	return &ArticleRecentResult{List: articles, Total: total}, nil
 }
 
+// ArticleMonthlyResult 是 Monthly 接口的返回结构。
+type ArticleMonthlyResult struct {
+	List []model.MonthCount `json:"list"`
+}
+
+// Monthly 返回每个月的文章数（月份升序，只含有文章的月份），供首页「写作足迹」展示。
+func (s *ArticleService) Monthly() (*ArticleMonthlyResult, error) {
+	counts, err := model.CountArticlesByMonth()
+	if err != nil {
+		return nil, err
+	}
+	return &ArticleMonthlyResult{List: counts}, nil
+}
+
 // enrichArticles 就地填充文章的日期、分类名、标签与预览等关联字段。
 func (s *ArticleService) enrichArticles(articles []model.Article) error {
 	if len(articles) == 0 {
