@@ -50,6 +50,26 @@ let targetHeading = null
 // 超过这个行数的代码块只展示这么多行的高度，其余在代码块内部滚动查看。
 const VISIBLE_MAX_LINES = 30
 
+// 代码是否自动换行，全站共用并记在 localStorage，默认不换行。
+const WRAP_KEY = 'code-wrap'
+let codeWrap = readCodeWrap()
+
+function readCodeWrap() {
+  try {
+    return localStorage.getItem(WRAP_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+function saveCodeWrap() {
+  try {
+    localStorage.setItem(WRAP_KEY, codeWrap ? '1' : '0')
+  } catch {
+    // 存储不可用时仅在当前页面生效。
+  }
+}
+
 // 代码块右上角显示的语言名，键为 markdown 里标注的语言；未登记的按原文显示。
 const LANG_NAMES = {
   assembly: 'Assembly',
@@ -85,13 +105,23 @@ const LANG_NAMES = {
 
 // 复制按钮的两个图标：默认双层方框，复制成功后切换为对勾（由 .copied 控制显隐）。
 const COPY_ICON_SVG = `
-<svg class="code-copy-icon icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<svg class="code-btn-icon icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
   <rect x="8" y="8" width="14" height="14" rx="2" />
   <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
 </svg>`
 const CHECK_ICON_SVG = `
-<svg class="code-copy-icon icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<svg class="code-btn-icon icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
   <path d="M20 6 9 17l-5-5" />
+</svg>`
+
+// 换行按钮的两个图标，表示当前状态：不换行为箭头穿过边界线，自动换行为到边界折返（由 .wrap 控制显隐）。
+const NOWRAP_ICON_SVG = `
+<svg class="code-btn-icon icon-nowrap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M2 12h20M18 8l4 4-4 4M12 3v4M12 17v4" />
+</svg>`
+const WRAP_ICON_SVG = `
+<svg class="code-btn-icon icon-wrap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M21 3v18M3 8h8a4 4 0 0 1 0 8H3M6 13l-3 3 3 3" />
 </svg>`
 
 async function fetchDetail(title) {
@@ -104,6 +134,7 @@ async function fetchDetail(title) {
   tocOpen.value = false
   activeHeadingId.value = ''
   headingElements = []
+  codeResizeObserver.disconnect()
   try {
     const resp = await fetch(`/api/article/detail?title=${encodeURIComponent(title)}`)
     const data = await resp.json()
@@ -156,7 +187,7 @@ function buildToc() {
   }
 }
 
-// 为正文中的每个代码块添加语法高亮、行号、语言标签和复制按钮。
+// 为正文中的每个代码块添加语法高亮、行号、语言标签、换行和复制按钮。
 function enhanceCodeBlocks() {
   if (!bodyRef.value) return
   const blocks = bodyRef.value.querySelectorAll('pre')
@@ -175,7 +206,6 @@ function enhanceCodeBlocks() {
     }
 
     const original = (code ?? pre).textContent
-    const lineCount = original.replace(/\n$/, '').split('\n').length
 
     // 语法高亮：只按 markdown 中明确标注的语言高亮。
     if (code) {
@@ -190,23 +220,17 @@ function enhanceCodeBlocks() {
         code.classList.add('hljs')
       }
 
-      // 行号列：代码不换行，物理行即逻辑行，用独立 gutter 保证对齐。
+      // 行号列：独立于代码，内容由 layoutCodeBlocks 按当前是否换行填入。
       const gutter = document.createElement('span')
       gutter.className = 'code-gutter'
       gutter.setAttribute('aria-hidden', 'true')
-      gutter.textContent = Array.from({ length: lineCount }, (_, i) => i + 1).join('\n')
       pre.insertBefore(gutter, code)
     }
 
-    // 用一个容器包裹 pre，语言标签和复制按钮浮在容器右上角，不随代码滚动。
+    // 用一个容器包裹 pre，语言标签和按钮浮在容器右上角，不随代码滚动。
     const wrapper = document.createElement('div')
     wrapper.className = 'code-block'
-    if (lineCount > VISIBLE_MAX_LINES) {
-      wrapper.classList.add('tall')
-      wrapper.style.setProperty('--visible-lines', VISIBLE_MAX_LINES)
-      // 可聚焦后才能用键盘滚动。
-      pre.tabIndex = 0
-    }
+    wrapper.style.setProperty('--visible-lines', VISIBLE_MAX_LINES)
 
     const bar = document.createElement('div')
     bar.className = 'code-bar'
@@ -218,9 +242,18 @@ function enhanceCodeBlocks() {
       bar.appendChild(label)
     }
 
+    if (code) {
+      const wrapBtn = document.createElement('button')
+      wrapBtn.type = 'button'
+      wrapBtn.className = 'code-btn code-wrap'
+      wrapBtn.setAttribute('aria-label', '自动换行')
+      wrapBtn.innerHTML = NOWRAP_ICON_SVG + WRAP_ICON_SVG
+      bar.appendChild(wrapBtn)
+    }
+
     const btn = document.createElement('button')
     btn.type = 'button'
-    btn.className = 'code-copy'
+    btn.className = 'code-btn code-copy'
     btn.title = '复制'
     btn.setAttribute('aria-label', '复制代码')
     btn.innerHTML = COPY_ICON_SVG + CHECK_ICON_SVG
@@ -230,10 +263,149 @@ function enhanceCodeBlocks() {
     pre.parentNode.insertBefore(wrapper, pre)
     wrapper.append(bar, pre)
   })
+
+  const wrappers = [...bodyRef.value.querySelectorAll('.code-block')]
+  layoutCodeBlocks(wrappers)
+  wrappers.forEach((wrapper) => codeResizeObserver.observe(wrapper.querySelector('pre')))
 }
 
-// 点击复制按钮时，把对应代码块的文本写入剪贴板（事件委托）。
-async function handleCopyClick(e) {
+// 测出自动换行后每个逻辑行各占几行，写入各项的 rows：在代码内临时放一份同宽的纯文本副本，
+// 每个逻辑行一个块，量完即删。写 DOM 与读布局分批进行，免得每个代码块都触发一次整页重排。
+function measureLineRows(items) {
+  const widths = items.map(({ code }) => code.getBoundingClientRect().width)
+  const mirrors = items.map(({ code, lines }, i) => {
+    const mirror = document.createElement('div')
+    mirror.style.cssText = 'position: absolute; visibility: hidden'
+    mirror.style.width = `${widths[i]}px`
+    lines.forEach((line) => {
+      const el = document.createElement('div')
+      el.textContent = line
+      mirror.appendChild(el)
+    })
+    code.appendChild(mirror)
+    return mirror
+  })
+  items.forEach((item, i) => {
+    const lineHeight = parseFloat(getComputedStyle(item.code).lineHeight)
+    item.rows = Array.from(mirrors[i].children, (el) =>
+      Math.max(1, Math.round(el.getBoundingClientRect().height / lineHeight)),
+    )
+  })
+  mirrors.forEach((mirror) => mirror.remove())
+}
+
+// 填写行号：一个逻辑行占几行就跟几个换行符，折出来的行留空。
+// 末尾的换行符自身不成行，所以最后一个逻辑行也要写满，行号列和竖线才能延伸到底。
+function fillGutter({ gutter, rows }) {
+  const text = rows.map((n, i) => i + 1 + '\n'.repeat(n)).join('')
+  if (gutter.textContent !== text) gutter.textContent = text
+}
+
+// 按代码实际显示的行数决定是否限高。
+function updateTall({ block, pre, rows }) {
+  const tall = rows.reduce((a, b) => a + b, 0) > VISIBLE_MAX_LINES
+  block.classList.toggle('tall', tall)
+  if (tall) {
+    // 可聚焦后才能用键盘滚动。
+    pre.tabIndex = 0
+  } else {
+    pre.removeAttribute('tabindex')
+  }
+}
+
+// 各代码块上次排版后的宽度，宽度不变就不必重排。除外宽外还计入滚动条和内边距，
+// 例如只改变窗口高度时，外宽不变，但竖向滚动条的出现或消失会改变折行位置。
+const layoutWidths = new WeakMap()
+
+function widthKey(pre) {
+  return [pre.getBoundingClientRect().width, pre.clientWidth, getComputedStyle(pre).paddingRight].join()
+}
+
+// 按全站的换行设置排版代码块：填写行号、决定是否限高。不换行也放得下的代码块没有换行按钮，也不受设置影响。
+function layoutCodeBlocks(blocks) {
+  const items = blocks.flatMap((block) => {
+    const pre = block.querySelector('pre')
+    const code = pre.querySelector('code')
+    if (!code) return []
+    return {
+      block,
+      pre,
+      code,
+      gutter: pre.querySelector('.code-gutter'),
+      wrapBtn: block.querySelector('.code-wrap'),
+      lines: code.textContent.replace(/\n$/, '').split('\n'),
+      // 测量途中会取消限高、使滚动位置归零，先记下再恢复。
+      scrollTop: pre.scrollTop,
+    }
+  })
+
+  // 先一律按不换行排版，看是否需要横向滚动。
+  items.forEach((item) => {
+    item.block.classList.remove('wrap')
+    item.wrapBtn.hidden = true
+    item.rows = item.lines.map(() => 1)
+    fillGutter(item)
+    updateTall(item)
+  })
+  items.forEach((item) => {
+    item.overflow = item.pre.scrollWidth > item.pre.clientWidth
+  })
+  items.forEach(({ wrapBtn, overflow }) => {
+    wrapBtn.hidden = !overflow
+    wrapBtn.title = codeWrap ? '关闭自动换行' : '开启自动换行'
+    wrapBtn.setAttribute('aria-pressed', String(codeWrap))
+  })
+  if (codeWrap) wrapLines(items.filter((item) => item.overflow))
+  items.forEach(({ pre }) => layoutWidths.set(pre, widthKey(pre)))
+}
+
+// 把代码块改为自动换行，并按折行后的行数对齐行号、决定是否限高。
+function wrapLines(wrapped) {
+  // 先按不限高测量：限高后的竖向滚动条会占去宽度，行数恰在临界处时会误判。
+  wrapped.forEach(({ block }) => {
+    block.classList.add('wrap')
+    block.classList.remove('tall')
+  })
+  measureLineRows(wrapped)
+  wrapped.forEach((item) => {
+    updateTall(item)
+    fillGutter(item)
+  })
+  // 限高或行数变多都可能带出滚动条、使代码变窄，故在最终高度下再量一次。
+  measureLineRows(wrapped)
+  wrapped.forEach(fillGutter)
+  wrapped.forEach(({ pre, scrollTop }) => {
+    pre.scrollTop = scrollTop
+  })
+}
+
+// 代码可用宽度变化（缩放窗口、转屏）时，是否需要换行按钮、在何处折行都会改变，需重新排版。
+const codeResizeObserver = new ResizeObserver((entries) => {
+  // 只看宽度，忽略排版自身引起的高度变化。
+  const changed = entries
+    .map(({ target }) => target)
+    .filter((pre) => layoutWidths.get(pre) !== widthKey(pre))
+  if (changed.length) layoutCodeBlocks(changed.map((pre) => pre.parentElement))
+})
+
+// 切换全站的自动换行设置，对所有代码块生效。
+function toggleWrap(btn) {
+  codeWrap = !codeWrap
+  saveCodeWrap()
+  const top = btn.getBoundingClientRect().top
+  layoutCodeBlocks([...bodyRef.value.querySelectorAll('.code-block')])
+  // 上方的代码块也会变高或变矮，补上差值，让点击的按钮留在原处。
+  window.scrollBy(0, btn.getBoundingClientRect().top - top)
+}
+
+// 代码块按钮的点击处理（事件委托）：切换换行，或把代码写入剪贴板。
+async function handleCodeClick(e) {
+  const wrapBtn = e.target.closest('.code-wrap')
+  if (wrapBtn) {
+    toggleWrap(wrapBtn)
+    return
+  }
+
   const btn = e.target.closest('.code-copy')
   if (!btn) return
   const pre = btn.closest('.code-block')?.querySelector('pre')
@@ -391,6 +563,7 @@ window.addEventListener('resize', updateTocButtonTop)
 INTERRUPT_EVENTS.forEach((e) => window.addEventListener(e, clearTargetHeading, { passive: true }))
 
 onBeforeUnmount(() => {
+  codeResizeObserver.disconnect()
   stopScroll()
   tocResizeObserver.disconnect()
   bodyResizeObserver.disconnect()
@@ -436,7 +609,7 @@ watch(theme, () => renderMermaid(bodyRef.value))
               :to="`/tag/${encodeURIComponent(tag)}`"
             >{{ tag }}</RouterLink>
           </div>
-          <div ref="bodyRef" class="body" v-html="detail.content" @click="handleCopyClick"></div>
+          <div ref="bodyRef" class="body" v-html="detail.content" @click="handleCodeClick"></div>
         </article>
       </div>
 
@@ -1076,7 +1249,14 @@ article {
   flex: 1 1 auto;
 }
 
-/* 代码块容器：pre + 浮在右上角的语言和复制按钮，边框和圆角由容器统一提供 */
+/* 自动换行：优先在空白处折行，放不下的长串在任意处断开；缩进保留 */
+.body :deep(.code-block.wrap pre code) {
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* 代码块容器：pre + 浮在右上角的语言和按钮，边框和圆角由容器统一提供 */
 .body :deep(.code-block) {
   position: relative;
   margin: 0.75rem 0;
@@ -1104,7 +1284,8 @@ article {
 /* 手机（含横屏）上 30 行会占满整屏，手指总落在代码里、难以翻页，
    故限制在屏幕高度的 70%，不足 30 行的也适用。 */
 @media (max-width: 767px), (max-height: 500px) {
-  .body :deep(.code-block pre) {
+  .body :deep(.code-block pre),
+  .body :deep(.code-block.tall pre) {
     /* 计入上下内边距共 1.25rem */
     box-sizing: border-box;
     max-height: min(calc(var(--visible-lines, 30) * 0.9em * 1.6 + 1.25rem), 70svh);
@@ -1118,7 +1299,7 @@ article {
   outline-offset: -2px;
 }
 
-/* 语言和复制按钮：浮在右上角，悬停时才出现（见下方 @media）。
+/* 语言、换行和复制按钮：浮在右上角，悬停时才出现（见下方 @media）。
    首行过长时会从下方经过，用底色一直垫到右边缘，免得右边漏出半个字符。 */
 .body :deep(.code-bar) {
   position: absolute;
@@ -1147,10 +1328,21 @@ article {
   }
 }
 
-/* 触屏没有悬停，语言和复制按钮常驻；右侧留白，横向滑到底时首行末尾不会被挡住 */
+/* 触屏没有悬停，语言和按钮常驻；右侧留白，横向滑到底时首行末尾不会被挡住。
+   自动换行时右侧留白会白白占去每一行的宽度，改为在顶部让出按钮的高度。 */
 @media not (hover: hover) {
   .body :deep(.code-block pre) {
     padding-right: 7rem;
+  }
+
+  /* 多出换行按钮的宽度 */
+  .body :deep(.code-block:has(.code-wrap:not([hidden])) pre) {
+    padding-right: 9rem;
+  }
+
+  .body :deep(.code-block.wrap:has(.code-wrap) pre) {
+    padding-top: 2.125rem;
+    padding-right: 1rem;
   }
 }
 
@@ -1159,7 +1351,7 @@ article {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-.body :deep(.code-copy) {
+.body :deep(.code-btn) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1175,14 +1367,24 @@ article {
   transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
 }
 
-.body :deep(.code-copy-icon) {
+.body :deep(.code-btn[hidden]) {
+  display: none;
+}
+
+.body :deep(.code-btn-icon) {
   width: 0.875rem;
   height: 0.875rem;
   display: block;
 }
 
-.body :deep(.code-copy .icon-check) {
+.body :deep(.code-copy .icon-check),
+.body :deep(.code-wrap .icon-wrap),
+.body :deep(.wrap .icon-nowrap) {
   display: none;
+}
+
+.body :deep(.wrap .code-wrap .icon-wrap) {
+  display: block;
 }
 
 .body :deep(.code-copy.copied .icon-copy) {
@@ -1193,7 +1395,7 @@ article {
   display: block;
 }
 
-.body :deep(.code-copy:hover) {
+.body :deep(.code-btn:hover) {
   color: var(--text-strong);
   border-color: var(--code-copy-hover-border);
   background: var(--code-copy-hover-bg);
