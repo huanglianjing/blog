@@ -23,7 +23,7 @@ const MundoPet = defineAsyncComponent(() => import('./components/MundoPet.vue'))
             target="_blank"
             rel="noopener noreferrer"
           >
-            huanglianjing/blog<span aria-hidden="true">↗</span>
+            huanglianjing/blog
           </a>
         </span>
         <span>© 2021 – {{ currentYear }} MOONDO</span>
@@ -81,15 +81,8 @@ const MundoPet = defineAsyncComponent(() => import('./components/MundoPet.vue'))
 }
 
 .site-footer .repo-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
   font-weight: 600;
   color: var(--link);
-}
-
-.repo-link span {
-  font: var(--fs-sm) var(--font-sans);
 }
 
 .site-footer a:hover {
@@ -102,6 +95,7 @@ const MundoPet = defineAsyncComponent(() => import('./components/MundoPet.vue'))
   justify-content: center;
   gap: 0.25rem 0.8rem;
   margin-top: 0.75rem;
+  font-family: var(--font-serif);
 }
 
 .separator {

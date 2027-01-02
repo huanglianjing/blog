@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { defineAsyncComponent, ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { theme, toggleTheme } from '../theme'
 import { stage, brandEl, dragging, overBrand, letterRects, measureLetters, reset } from '../mundo/state'
@@ -171,6 +171,16 @@ const HOLD_MS = 2000 // 改动时同步调整样式里 .brand.charging .letter �
 // 鼠标在站点名上停留这么久就提前下载模型，只是路过则不下；按下时立即下载。
 const PRELOAD_MS = 150
 const isHome = computed(() => route.path === '/')
+
+// 面包屑退完再加载节日装饰，导航间的实际空隙不足时留空。
+const HolidayDecoration = defineAsyncComponent(() => import('./HolidayDecoration.vue'))
+const holidaySpace = ref(null)
+const spaceWidth = ref(0)
+const showHoliday = computed(() => isHome.value && !typing.value && spaceWidth.value >= 65)
+const spaceObserver = new ResizeObserver(([entry]) => {
+  spaceWidth.value = Math.floor(entry.contentRect.width)
+})
+
 let holdTimer = 0
 let preloadTimer = 0
 
@@ -268,12 +278,14 @@ function onThemeClick(e) {
 }
 
 onMounted(() => {
+  spaceObserver.observe(holidaySpace.value)
   document.addEventListener('keydown', onSearchShortcut)
   // 首屏不做动画：一进站就看着标题一个个打出来太吵，也会拖慢首屏观感。
   settle()
 })
 
 onUnmounted(() => {
+  spaceObserver.disconnect()
   document.removeEventListener('keydown', onSearchShortcut)
   unlistenMenu()
   stopTimer()
@@ -315,6 +327,9 @@ onUnmounted(() => {
           </template>
         </span>
         <span v-if="a11yText" class="sr-only">面包屑：{{ a11yText }}</span>
+      </div>
+      <div v-show="isHome && !typing" ref="holidaySpace" class="holiday-space" aria-hidden="true">
+        <HolidayDecoration v-if="showHoliday" :width="spaceWidth" />
       </div>
       <div class="nav-links">
         <RouterLink v-for="item in NAV_ITEMS" :key="item.to" class="nav-link" :to="item.to">{{ item.text }}</RouterLink>
@@ -410,6 +425,12 @@ onUnmounted(() => {
   padding: 0 1.5rem;
   height: 56px;
   font-family: var(--font-serif);
+}
+
+.holiday-space {
+  flex: 1 1 0;
+  min-width: 0;
+  pointer-events: none;
 }
 
 /* 站点名 + 面包屑：整体可压缩，过长时由面包屑末级省略，站点名不被挤掉 */

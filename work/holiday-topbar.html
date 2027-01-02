@@ -1,0 +1,328 @@
+<div id="moondo-fest" lang="zh-CN" aria-label="圣诞顶栏">
+  <div class="viz-carousel viz-dotted-background" aria-label="圣诞顶栏方案" data-previous-label="上一款" data-next-label="下一款">
+    <section data-variant="圣诞帽与花环" aria-label="圣诞帽与花环"></section>
+    <section data-variant="星光灯串" aria-label="星光灯串" hidden></section>
+    <section data-variant="雪夜小镇" aria-label="雪夜小镇" hidden></section>
+    <section data-variant="像素雪橇" aria-label="像素雪橇" hidden></section>
+  </div>
+  <template>
+    <div class="sample">
+      <div class="caption"></div>
+      <div class="frame">
+        <div class="mast">
+          <div class="art" aria-hidden="true"></div>
+          <div class="left">
+            <button class="word cursor-interaction" type="button" aria-label="MOONDO 首页">MOOND<span>O</span></button>
+            <span class="trail" hidden></span>
+          </div>
+          <div class="links">
+            <button class="cursor-interaction" type="button">文章</button>
+            <button class="cursor-interaction" type="button">分类</button>
+            <button class="cursor-interaction" type="button">标签</button>
+          </div>
+          <button class="theme cursor-interaction" type="button" aria-label="切换深浅色">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path class="moon" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>
+              <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></g>
+            </svg>
+          </button>
+          <button class="find cursor-interaction" type="button" aria-label="搜索">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.2 16.2 21 21"/></svg>
+          </button>
+          <button class="hamburger cursor-interaction" type="button" aria-label="栏目" aria-expanded="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+          </button>
+          <form hidden><input type="search" placeholder="搜索文章" aria-label="搜索文章"><button class="cursor-interaction" type="button">取消</button></form>
+        </div>
+      </div>
+    </div>
+  </template>
+</div>
+<style>
+#moondo-fest .sample{margin:0 auto 14px;max-width:1100px}
+#moondo-fest .sample:first-child{padding-top:18px}
+#moondo-fest .sample:last-child{margin-bottom:20px}
+#moondo-fest .phone{max-width:390px}
+#moondo-fest .caption{font:500 12px/1.6 system-ui,sans-serif;margin:0 0 6px 2px;color:light-dark(#66645e,#b4b3b0)}
+#moondo-fest .frame{
+  --paper:light-dark(#faf9f6,#1f2329);--ink:light-dark(#666,#9aa4b0);--deep:light-dark(#111,#f0f3f6);
+  --name:light-dark(#666,#d5dae0);--orange:light-dark(#b8501a,#e8834a);--line:light-dark(#e4e2dc,#373d46);
+  --red:light-dark(#c73734,#fa6561);--red2:light-dark(#90262a,#c6363e);
+  --pine:light-dark(#245c49,#47947b);--sage:light-dark(#548967,#85b99a);--gold:light-dark(#d19429,#ffd374);
+  --snow:light-dark(#fff,#e4effa);--frost:light-dark(#ccd9db,#8da9bb);--ice:light-dark(#e4ebea,#425665);
+  --wood:light-dark(#895747,#b97557);--cord:light-dark(#647969,#93a895);--shine:light-dark(#ffc34b,#ffd374);
+  background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:6px;position:relative;
+  font-family:"Noto Serif SC Variable","Noto Serif SC","Songti SC",STSong,Georgia,serif;white-space:nowrap;
+}
+#moondo-fest .frame *{box-sizing:border-box}
+#moondo-fest .frame [hidden]{display:none}
+#moondo-fest .mast{display:flex;align-items:center;position:relative;height:56px;padding:0 12px;isolation:isolate}
+#moondo-fest .mast button{display:grid;place-items:center;color:inherit;background:none;border:0;font:inherit;padding:0 12px;height:100%;flex:none}
+#moondo-fest .mast button:hover,#moondo-fest .mast .active{color:var(--orange)}
+#moondo-fest .mast .active{font-weight:700}
+#moondo-fest .mast button>svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#moondo-fest .mast .sun,#moondo-fest .night .moon{display:none}
+#moondo-fest .night .sun{display:block}
+#moondo-fest .left{display:flex;align-items:baseline;min-width:0;flex:1;gap:8px;padding-right:8px}
+#moondo-fest .left .word{display:block;font-size:21.6px;font-weight:700;letter-spacing:.05em;line-height:56px;position:relative;color:var(--orange);margin-right:-12px}
+#moondo-fest .inside .word{color:var(--name)}
+#moondo-fest .word span{position:relative;display:inline-block}
+#moondo-fest .trail{font-size:16px;font-weight:600;color:var(--deep);overflow:hidden;text-overflow:ellipsis}
+#moondo-fest .trail:before{content:"/";font-weight:400;color:var(--ink);margin-right:8px}
+#moondo-fest .links{display:flex;height:100%;font-size:17.6px;font-weight:500}
+#moondo-fest .mast .hamburger,#moondo-fest .phone .links{display:none}
+#moondo-fest .phone .mast{padding:0}
+#moondo-fest .phone .word{font-size:19.2px;letter-spacing:.03em}
+#moondo-fest .phone .trail{font-size:15.2px}
+#moondo-fest .phone .hamburger{display:grid}
+#moondo-fest .phone .hamburger svg{width:20px;height:20px}
+#moondo-fest .phone .open .links{display:flex;position:absolute;right:0;top:100%;z-index:2;background:var(--paper);border:1px solid var(--line);height:46px;font-size:16px}
+#moondo-fest .phone:has(.open){margin-bottom:58px}
+#moondo-fest form{position:absolute;inset:0;background:var(--paper);display:flex;align-items:center;border-radius:6px;font-size:16px;padding:0 10px}
+#moondo-fest form input{color:var(--deep);border:0;background:none;flex:1;min-width:0;font:inherit;padding:6px}
+#moondo-fest .art{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;border-radius:5px}
+#moondo-fest .art svg{position:absolute;overflow:visible;width:100%;height:100%}
+#moondo-fest .word .cap,#moondo-fest .word .ring,#moondo-fest .word .parcel{position:absolute;pointer-events:none;stroke:none;fill:initial;overflow:visible}
+#moondo-fest .word .cap{width:1.44em;height:1.1em;top:calc(28px - 1.15em);left:4px;transform:rotate(-14deg);transform-origin:60% 85%}
+#moondo-fest .word .ring{width:1.19em;height:1.19em;top:calc(28px - .59em);left:48%;transform:translateX(-50%)}
+#moondo-fest .wreath .word span{color:transparent}
+@media(prefers-reduced-motion:no-preference){
+  #moondo-fest.motion .wreath .word:hover .cap{transform:rotate(-22deg)}
+  #moondo-fest.motion .word .cap{transition:transform .22s}
+}
+#moondo-fest .town .art{background:linear-gradient(0deg,light-dark(#f1f4f1,#273440),transparent 80%)}
+#moondo-fest .town .art svg{bottom:0;left:0}
+#moondo-fest .word .parcel{width:16px;height:16px;top:2px;left:0}
+#moondo-fest .flight{--trim:light-dark(#acbac3,#486075)}
+#moondo-fest .flight{image-rendering:pixelated}
+#moondo-fest .night .lamp{filter:drop-shadow(0 0 3px currentColor)}
+#moondo-fest .night .windows{filter:drop-shadow(0 0 3px var(--shine))}
+@media(max-width:365px){
+  #moondo-fest .phone .word{font-size:16.8px;letter-spacing:.02em}
+}
+</style>
+<script>
+(()=>{
+  const root=document.getElementById('moondo-fest')
+  const variants=[...root.querySelectorAll('[data-variant]')]
+  const samples=[]
+  const dark=matchMedia('(prefers-color-scheme:dark)')
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+  const pref={theme:'跟随系统',motion:true,phonePage:'首页'}
+  const headline='深入理解 SQLite 的架构与工作原理'
+  const svg=(box,body,cls='')=>'<svg aria-hidden="true" class="'+cls+'" viewBox="'+box+'" xmlns="http://www.w3.org/2000/svg">'+body+'</svg>'
+  const dot=(x,y,r,c)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>'
+  const star=(x,y,s,c='var(--gold)')=>'<path fill="'+c+'" transform="translate('+x+' '+y+') scale('+s+')" d="M0-6 1.6-1.9 6-1.8 2.5 1 3.7 5.2 0 2.8 -3.7 5.2 -2.5 1 -6-1.8 -1.6-1.9Z"/>'
+  const hat=svg('0 0 32 24',`
+    <path fill="var(--red2)" d="M3 14Q5 1 14 2Q21 1 29 17L10 18 12 8Q7 9 5 16Z"/>
+    <path fill="var(--red)" d="M3 13Q7-2 18 3Q23 5 28 16L10 17 14 6Q10 5 3 13Z"/>
+    <path d="M15 5Q20 6 23 12" stroke="var(--snow)" opacity=".26" fill="none" stroke-linecap="round" stroke-width="1.6"/>
+    <g fill="var(--snow)" stroke="var(--frost)" stroke-width=".9"><path d="M9 16Q18 12 29 15Q33 17 30 21Q20 19 10 22Q7 21 9 16Z"/><circle cx="4" cy="14" r="3.5"/></g>`,'cap')
+  const ring=svg('0 0 28 28',`
+    <ellipse cx="14" cy="14" rx="8.9" ry="9" stroke="var(--pine)" stroke-width="4" fill="none"/>
+    ${Array.from({length:16},(_,i)=>'<g transform="rotate('+(22.5*i)+' 14 14)"><path d="M12 5Q14 .8 18 3Q16 6 12 5" fill="var(--sage)"/><path d="M13 4Q16 4 17 8Q13 8 13 4" fill="var(--pine)"/></g>').join('')}
+    ${[[6,9],[21,8],[19,21],[8,21],[23,15],[5,16]].map(([x,y],i)=>dot(x,y,1.55,i%2?'var(--red)':'var(--gold)')).join('')}
+    <path d="M14 5L9 1Q6 5 9 8L14 6L19 8Q22 5 19 1Z" fill="var(--red)"/>
+    <path d="M14 5L11 11M14 5L17 11" stroke="var(--red)" stroke-width="2"/>
+    ${dot(14,5,1.5,'var(--red2)')}`,'ring')
+  function lights(w,lo,hi){
+    let body=''
+    const strand=(a,b,d,deep)=>{
+      const n=Math.max(2,Math.round((b-a)/(deep?34:31)))
+      body+='<path d="M'+a+' -2 Q'+((a+b)/2)+' '+(2*d+2)+' '+b+' -2" fill="none" stroke="var(--cord)" stroke-width="1.1"/>'
+      for(let j=0;j<n;j++){
+        const u=(j+.5)/n,x=a+(b-a)*u,y=-2+4*(d+2)*u*(1-u)
+        const col=['red','gold','sage','gold','red','sage'][(j+Math.round(a/10))%6]
+        const long=deep&&j%3===1
+        const drop=long?10:3
+        body+='<g transform="translate('+x+' '+y+') rotate('+(long?0:Math.sin(j*2)*15)+')"><path d="M0 0V'+drop+'" stroke="var(--cord)" stroke-width="1.2"/><g class="lamp" style="color:var(--'+(long?'gold':col)+')">'+(long?star(0,drop+5,1,'currentColor'):'<rect x="-2" y="1" width="4" height="3" rx="1" fill="var(--cord)"/><ellipse cy="7" rx="2.8" ry="4.3" fill="currentColor"/>'+dot(-.9,6.6,.9,'var(--snow)'))+'</g></g>'
+      }
+    }
+    if(hi-lo>85){
+      strand(-6,lo,5,false)
+      const n=Math.ceil((hi-lo)/225)
+      for(let i=0;i<n;i++)strand(lo+(hi-lo)*i/n,lo+(hi-lo)*(i+1)/n,Math.min(21,(hi-lo)/n*.12),true)
+      strand(hi,w+6,5,false)
+    }else{
+      const n=Math.ceil(w/160)
+      for(let i=0;i<n;i++)strand(w*i/n,w*(i+1)/n,4,false)
+    }
+    return svg('0 0 '+w+' 56',body)
+  }
+  function town(w,lo,hi){
+    const m=(lo+hi)/2,room=hi-lo
+    const tree=(x,y,s,c)=>`<g transform="translate(${x} ${y}) scale(${s})">
+      <path fill="var(--wood)" d="M-1 -7h2v8h-2Z"/>
+      <path fill="${c}" d="M0-29 -7-17H-4L-10-10H-6L-13-3Q0 0 13-3L6-10H10L4-17H7Z"/>
+      <path fill="var(--snow)" d="M0-29 -5-20 -1-22 2-20 4-22ZM-6-15 -9-11 -2-14 3-11 7-13 1-13 -2-16ZM-8-8 -12-4 -6-6 0-4 6-6 1-6 -3-8Z"/></g>`
+    const cottage=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})">
+      <path d="M-13-13V0H16V-13L7-23H-5Z" fill="var(--wood)"/>
+      <path d="M-13-13H1V0H-13Z" fill="var(--red2)"/>
+      <path fill="var(--wood)" d="M-10-17V-26H-6V-17Z"/>
+      <path d="M-16-13 -7-23H8L17-13H15L8-20 1-13Z" fill="var(--snow)" stroke="var(--frost)" stroke-linejoin="round"/>
+      <path d="M-15-12H1L8-21 17-12" fill="none" stroke="var(--red2)" stroke-width="2"/>
+      <path d="M5 0V-8H10V0" fill="var(--pine)"/>
+      <path class="windows" d="M-11-9h3v5h-3ZM-6-9h3v5h-3ZM6-14h3v4H6Z" fill="var(--shine)"/>
+      <path d="M-8-29q1-4-4-5t-4-6" stroke="var(--frost)" stroke-width="2.3" stroke-linecap="round" opacity=".85" fill="none"/></g>`
+    let body=''
+    for(let x=0;x<w;x+=13){
+      const tall=Math.max(0,Math.min(1,(room/2-Math.abs(x-m))/48))
+      const s=(.18+.15*Math.sin(x*.91)+.52*tall)
+      body+=tree(x,54,s,'var(--frost)')
+    }
+    body+='<path d="M0 53'+Array.from({length:Math.ceil(w/115)},()=> 'q28-7 58-1t57 1').join('')+'V56H0Z" fill="var(--ice)"/>'
+    if(room>45){
+      const x=room>125?m-10:m
+      if(room>125)body+=cottage(x+34,52,1.05)+tree(x-37,53,.86,'var(--sage)')+tree(x+60,54,.68,'var(--pine)')
+      if(room>220)body+=cottage(x-72,53,.76)+tree(x-92,54,.61,'var(--pine)')+tree(x+86,53,.89,'var(--sage)')
+      body+=tree(x,54,1.34,'var(--pine)')+star(x,12,.85)
+      for(const [dx,y] of [[-3,26],[4,31],[-7,36],[0,40],[9,44],[-11,46]])body+=dot(x+dx,y,1.55,y%2===0&&dx<0?'var(--red)':'var(--shine)')
+      for(let i=1;i<room/13;i++)body+=dot(lo+13*i,6+(i*23)%38,i%2?1.3:1,'var(--frost)')
+    }
+    body+='<path d="M0 54'+Array.from({length:Math.ceil(w/95)},()=> 'q25-4 47 0t48 0').join('')+'V56H0Z" fill="var(--frost)"/>'
+    return svg('0 0 '+w+' 56',body)
+  }
+  // 像素格中的每个字母对应一种颜色。
+  const colors={r:'red',b:'red2',t:'wood',w:'snow',d:'pine',g:'sage',y:'gold',k:'deep',s:'shine',f:'frost'}
+  function sprite(rows,x,y){
+    return rows.map((row,j)=>[...row].map((c,i)=>colors[c]?'<rect x="'+(x+i)+'" y="'+(y+j)+'" width="1" height="1" fill="var(--'+colors[c]+')"/>':'').join('')).join('')
+  }
+  const gift=['.y..y.','..yy..','rryyrr','bbyybb','rryyrr','rryyrr','rryyrr']
+  const santa=['......rrr....','....rrrrrr...','..wrrrrrrrr..','.www..rrrrr..','..w..wwwwwww.','.....wwwyyky.','.....wwyyyyyr','......wwwwww.','.....rrwwww..','....brrrrrww.','....brrrrrwkk','....kkkykk...','....rrrrrr...']
+  const deer=['.......t.t...','.......ttt.t.','.........tt..','......t..t...','.......tttt..','.......ttktt.','.......tttttr','.......ttww..','t.....rrr....','.tttttty.....','.tttttt......','..tt.tttt....','.t..t..t.t...','t...k...k.k..','k............']
+  const trim='<path d="M9 2h1v1H9zM8 3h3v1H8zM9 4h1v1H9zM12 4h7v1h-7zM12 5h3v2h-3zM13 7h6v1h-6zM14 8h4v1h-4z" fill="var(--trim)" stroke="var(--trim)" stroke-width="1"/>'
+  const team=trim+sprite(gift,2,7)+sprite(santa,7,0)+sprite(deer,30,1)+`
+    <path fill="var(--red2)" d="M0 11h3v2h14v-2h4v2h-2v3H4v-2H2v-2H0Z"/>
+    <path fill="var(--gold)" d="M3 13h15v1H3Zm2 3h1v2h9v-2h1v2h4v-1h1v-1h1v2h-1v1H2v-1h3Z"/>
+    <path fill="var(--wood)" d="M18 10h3v1h-3Zm3 1h3v1h-3Zm3 1h6v1h-6Zm6-1h3v1h-3Zm3-1h3v1h-3Z"/>`
+  function draw(s){
+    const {frame,art,word,kind,phone}=s
+    const w=frame.clientWidth
+    if(!w)return
+    const lo=word.offsetLeft+word.offsetWidth+8
+    const hi=frame.querySelector(phone?'.theme':'.links').offsetLeft-6
+    const end=frame.classList.contains('inside')?lo:hi
+    art.replaceChildren()
+    word.querySelector('.parcel')?.remove()
+    if(kind===1)art.innerHTML=lights(w,lo,end)
+    if(kind===2)art.innerHTML=town(w,lo,end)
+    if(kind===3){
+      const room=end-lo
+      if(room<65){
+        word.querySelector('span').insertAdjacentHTML('beforeend',svg('0 0 6 7',sprite(gift,0,0),'parcel'))
+      }else{
+        const scale=Math.min(2,Math.floor((room-8)/43*10)/10),mid=(lo+end)/2
+        let sparks=''
+        for(let i=0;i<room/24;i++){
+          const x=lo+9+22*i
+          if(Math.abs(x-mid)>scale*23)sparks+=star(x,10+i*11%34,i%3===0?.63:.38,i%2?'var(--gold)':'var(--frost)')
+        }
+        art.innerHTML=svg('0 0 '+w+' 56',sparks+'<g transform="translate('+(mid-scale*21.5)+' '+(28-scale*9.5)+') scale('+scale+')" shape-rendering="crispEdges"><g class="flight">'+team+'</g></g>')
+      }
+    }
+    if(!pref.motion||reduced.matches||!s.moved)return
+    const flight=art.querySelector('.flight')
+    if(flight){
+      const distance=Math.max(0,(end-lo-90)/4)
+      flight.animate([{transform:'translate(0,0)'},{transform:'translate(-'+distance+'px,-2px)'},{transform:'translate('+distance+'px,1px)'},{transform:'translate(0,0)'}],{duration:2600,easing:'ease-in-out'})
+    }
+    art.querySelectorAll('.lamp').forEach((lamp,i)=>lamp.animate([{opacity:1},{opacity:.38},{opacity:1}],{delay:i*56,duration:660}))
+    art.querySelectorAll('.windows').forEach(win=>win.animate([{opacity:1},{opacity:.4},{opacity:1}],{duration:1150}))
+    s.moved=false
+  }
+  function page(s,title){
+    const crumb=s.frame.querySelector('.trail')
+    crumb.textContent=title
+    crumb.hidden=!title
+    s.frame.classList.toggle('inside',!!title)
+    s.frame.querySelectorAll('.links button').forEach(button=>button.classList.toggle('active',title===button.textContent||title===headline&&button.textContent==='文章'))
+    menu(s,false)
+    draw(s)
+  }
+  function menu(s,value){
+    s.frame.classList.toggle('open',value)
+    s.frame.querySelector('.hamburger').setAttribute('aria-expanded',String(value))
+  }
+  function render(){
+    root.classList.toggle('motion',pref.motion)
+    const night=pref.theme==='深色'||pref.theme==='跟随系统'&&dark.matches
+    for(const s of samples){
+      s.frame.style.colorScheme=night?'dark':'light'
+      s.frame.classList.toggle('night',night)
+      if(s.phone&&s.lastPage!==pref.phonePage){
+        s.lastPage=pref.phonePage
+        page(s,pref.phonePage==='首页'?'':headline)
+      }
+      draw(s)
+    }
+  }
+  function restore(state){
+    const theme=state?.privateContent?.theme
+    if(['跟随系统','深色','浅色'].includes(theme))pref.theme=theme
+    render()
+  }
+  const obs=new ResizeObserver(entries=>{
+    for(const {target,contentRect} of entries){
+      const s=samples.find(s=>s.row===target)
+      if(!s||!contentRect.width)continue
+      s.frame.style.zoom=s.phone?1:Math.min(1,contentRect.width/820)
+      draw(s)
+    }
+  })
+  variants.forEach((variant,kind)=>{
+    for(const label of ['首页','文章页','手机']){
+      const row=root.querySelector('template').content.firstElementChild.cloneNode(true)
+      const phone=label==='手机'
+      row.querySelector('.caption').textContent=label
+      row.classList.add(['wreath','lights','town','pixels'][kind])
+      if(phone)row.classList.add('phone')
+      variant.append(row)
+      const frame=row.querySelector('.frame'),word=row.querySelector('.word')
+      const s={row,frame,word,art:row.querySelector('.art'),phone,kind}
+      samples.push(s)
+      if(!kind){
+        word.insertAdjacentHTML('beforeend',hat)
+        word.querySelector('span').insertAdjacentHTML('beforeend',ring)
+      }
+      page(s,label==='文章页'?headline:'')
+      obs.observe(row)
+      word.onclick=()=>page(s,'')
+      word.onpointerenter=()=>{s.moved=true;draw(s)}
+      frame.querySelector('.theme').onclick=()=>{
+        pref.theme=frame.classList.contains('night')?'浅色':'深色'
+        render()
+        window.openai?.setWidgetState?.({modelContent:null,privateContent:{theme:pref.theme}})?.catch(()=>{})
+      }
+      frame.querySelectorAll('.links button').forEach(btn=>btn.onclick=()=>page(s,btn.textContent==='文章'?headline:btn.textContent))
+      frame.querySelector('.hamburger').onclick=()=>menu(s,!frame.classList.contains('open'))
+      const form=frame.querySelector('form'),input=form.querySelector('input'),find=frame.querySelector('.find')
+      function search(show){
+        menu(s,false)
+        form.hidden=!show
+        for(const el of frame.querySelectorAll('.left,.links,.theme,.find,.hamburger'))el.inert=show
+        if(show)input.focus()
+        else find.focus()
+      }
+      find.onclick=()=>search(true)
+      form.querySelector('button').onclick=()=>search(false)
+      form.onsubmit=e=>{
+        e.preventDefault()
+        page(s,input.value.trim()?'搜索 / '+input.value.trim():'搜索')
+        search(false)
+      }
+      frame.onkeydown=e=>{if(e.key==='Escape'){if(!form.hidden)search(false);menu(s,false)}}
+    }
+  })
+  restore(window.openai?.widgetState)
+  window.addEventListener('openai:set_globals',e=>{if(e.detail?.globals?.widgetState)restore(e.detail.globals.widgetState)})
+  dark.addEventListener('change',render)
+  reduced.addEventListener('change',render)
+  document.fonts.ready.then(render)
+  if(globalThis.Tweak){
+    const tweak=new Tweak({container:root,onChange:render})
+    tweak.addSelect(pref,'theme',{label:'主题',options:['跟随系统','浅色','深色']})
+    tweak.addSelect(pref,'phonePage',{label:'手机页面',options:['首页','文章页']})
+    tweak.addToggle(pref,'motion',{label:'悬停动效'})
+  }
+})()
+</script>

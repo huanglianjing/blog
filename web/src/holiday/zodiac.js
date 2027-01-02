@@ -1,0 +1,199 @@
+import { pixels } from './pixels.js'
+
+// 从鼠年开始，每年轮换一张生肖头像。羊角、龙须等轮廓留在点阵里，避免依赖系统表情字体。
+const animals = [
+  // 鼠
+  `
+  ..AAA.......AAA..
+  .AaaaA.....AaaaA.
+  AahhhaAAAAAahhhaA
+  AahhaaaaaaaaahhaA
+  .AaaaaaaaaaaaaaA.
+  ..AaaWaaaaaWaaA..
+  ..AaaKaaaaaKaaA..
+  ..AahhaWWWahhaA..
+  .AAAaWWWHWWWaAAA.
+  ...AaWWWKWWWaA...
+  ....AAWWWWWAA....
+  ......AAAAA......
+  `,
+  // 牛
+  `
+  ..D.........D..
+  .DG.........GD.
+  .Dgg.......ggD.
+  ..DGGDDDDDGGD..
+  DD.DDWWWWWDD.DD
+  DhDDDDWWWDDDDhD
+  .DDDDDWWWDDDDD.
+  ..DWDKWWWKWWD..
+  ..DWWWhhhWWWD..
+  ..DWhhhhhhhWD..
+  ...DhDhhhDhD...
+  ....DhhhhhD....
+  .....DDDDD.....
+  `,
+  // 虎
+  `
+  .DDD.......DDD.
+  DgggDDDDDDDgggD
+  DghgOOKOKOOghgD
+  .DgOgOKKKOgOgD.
+  ..DOgggKgggOD..
+  .DKgggggggggKD.
+  .DggKgggggKggD.
+  .DKgKgggggKgKD.
+  .DWggWWKWWggWD.
+  ..DWWWWKWWWWD..
+  ...DDWKWKWDD...
+  .....DDDDD.....
+  `,
+  // 兔
+  `
+  ..AAA...AAA..
+  .AWWWA.AWWWA.
+  .AWhWA.AWhWA.
+  .AWhWA.AWhWA.
+  .AWhWA.AWhWA.
+  .AWWWAAAWWWA.
+  .AWWWWWWWWWA.
+  AWWWWWWWWWWWA
+  AWWKWWWWWKWWA
+  AWWKWWWWWKWWA
+  AWhhWWHWWhhWA
+  .AWWWWWWWWWA.
+  ..AAAAAAAAA..
+  `,
+  // 龙
+  `
+  ..G...........G..
+  ..G.G.......G.G..
+  ..GGG...r...GGG..
+  ...G...rrr...G...
+  .TT.TTTgggTTT.TT.
+  .TLTLLLgggLLLTLT.
+  ..TtTTLLLLLTTtT..
+  ..TtWWTLLLTWWtT..
+  ..TtWKKLLLKKWtT..
+  ..TtLLgggggLLtT..
+  G..TTgDgggDgTT..G
+  .GGGGgggggggGGGG.
+  ....TWWTTTWWT....
+  .....TTTTTTT.....
+  `,
+  // 蛇
+  `
+  .....TTTTTTT...
+  ....TLLLLLLLT..
+  ...TLgLLLLLLLT.
+  ...TLKKLLLKKLtT
+  ...TLKKLLLKKLtT
+  ...TtLLgggLLLtT
+  ....TtggggggtT.
+  .....TTTTrTTT..
+  ......Tgtrr....
+  .TTTTTTgtr.r...
+  TtLLLttggTTTTT.
+  TtLLLLttttLLLtT
+  .TTTTTTTTTTTTT.
+  `,
+  // 马
+  `
+  ..D....DDD..D..
+  .DgD..DDDDDDgD.
+  .DhDDDDDDDDDhD.
+  .DOODDDDDDOOOD.
+  ..DOODDDDOOOD..
+  ..DgOODDOOOOD..
+  ..DgKOOOOOKOD..
+  ..DgKOOOOOKOD..
+  ..DOOYYYYYOOD..
+  ...DYYYYYYYD...
+  ...DYDYYYDYD...
+  ...DYYYYYYYD...
+  ....DDDDDDD....
+  `,
+  // 羊
+  `
+  ......AAA.AAA......
+  ....AAWWWAWWWAA....
+  ...AWWWWWWWWWWWA...
+  .DDGGAWWWWWWWAGGDD.
+  DggggGAAAAAAAGggggD
+  DgDDgGYYYYYYYGgDDgD
+  DGDggGYYYYYYYGggDGD
+  DGGDGAYKYYYKYAGDGGD
+  .DDDAWhhYYYhhWADDD.
+  ....AWWYYDYYWWA....
+  .....AWYYYYYWA.....
+  ......AAWWWAA......
+  ........AAA........
+  `,
+  // 猴
+  `
+  .......DD......
+  .....DDOODD....
+  ...DDOOOOOOD...
+  ..DOOYYOYYOOD..
+  .DODYYYYYYYDOD.
+  DgDYYKYYYKYYDgD
+  DhDYYKYYYKYYDhD
+  DgDYhYYYYYhYDgD
+  .DDYYYDDDYYYDD.
+  ...DYYYYYYYD...
+  ....DDYYYDD....
+  ......DDD......
+  `,
+  // 鸡
+  `
+  ......rr.rr..
+  ....rrrsrrr..
+  ....rsrsrrR..
+  ....RrrrrR...
+  ...AAAAAAA...
+  ..AWWWWWWWA..
+  .AWWWWWWWWWA.
+  .AWKWWWWWKWA.
+  .AWKWWgWWKWA.
+  .AhhWgggWhhA.
+  .AWWWWOWWWWA.
+  ..AAWrrrWAA..
+  ....ArrRA....
+  .....RR......
+  `,
+  // 狗
+  `
+  ...DDDDDDDDD...
+  ..DOOOOYYOOOD..
+  .DDOOOYYYYOODD.
+  DDDOOOYYYYOODDD
+  DDDOOOYYYYOODDD
+  DDDOKOYYYYKYDDD
+  DDDOKYYYYYKYDDD
+  .DDYYYYYYYYYDD.
+  ..DYhYWKKWYhD..
+  ...DWWWKWWWD...
+  ....DDWhWDD....
+  ......DhD......
+  .......D.......
+  `,
+  // 猪
+  `
+  .HHHH.....HHHH.
+  HhhhhHHHHHhhhhH
+  HhHHhhhhhhhHHhH
+  .HHhhhhhhhhhHH.
+  ..HhWhhhhhhhH..
+  .HhhhhhhhhhhhH.
+  .HhhKhhhhhKhhH.
+  .HhhKHHHHHKhhH.
+  .HhhHhhhhhHhhH.
+  ..HhHhRhRhHhH..
+  ...HhHHHHHhH...
+  ....HHHHHHH....
+  `,
+]
+
+export function zodiac(year) {
+  return pixels(animals[(year - 4) % 12])
+}

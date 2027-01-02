@@ -8,9 +8,8 @@ import TagDetailView from '../views/TagDetailView.vue'
 import SearchView from '../views/SearchView.vue'
 import SearchTypeView from '../views/SearchTypeView.vue'
 import NotFoundView from '../views/NotFoundView.vue'
-
-// 文章详情页静态引入了 highlight.js（约 170KB），首屏用不到，故懒加载单独成 chunk。
-const ArticleDetailView = () => import('../views/ArticleDetailView.vue')
+// 详情页本身单独成 chunk，由这个外壳加载
+import ArticleDetailEntry from '../views/ArticleDetailEntry.vue'
 
 // 站点名，用作首页标题与兜底标题。
 const SITE_NAME = 'Moondo'
@@ -42,7 +41,7 @@ const routes = [
   {
     path: '/article/:title',
     name: 'article-detail',
-    component: ArticleDetailView,
+    component: ArticleDetailEntry,
     // 文章页标题就是文章标题（路由参数已由 vue-router 解码）。
     meta: {
       title: (route) => route.params.title,
