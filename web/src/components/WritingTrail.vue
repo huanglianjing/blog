@@ -170,8 +170,8 @@ defineExpose({ play })
   content: '';
   width: 62%;
   max-width: 11px;
-  /* 最少留 6px，只有一篇的月份也看得清 */
-  height: calc(6px + (100% - 6px) * var(--ratio));
+  /* 与篇数严格成正比；最矮 6px，单月最多的篇数很大时，只有一篇的月份也看得清 */
+  height: max(6px, 100% * var(--ratio));
   background: var(--accent);
   border-radius: 2px 2px 0 0;
   transform-origin: 50% 100%; /* 升起动画从底边开始 */

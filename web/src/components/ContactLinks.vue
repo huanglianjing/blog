@@ -266,7 +266,7 @@ function linkAttrs(href) {
   transform: rotate(45deg);
 }
 
-/* 图片本身就是深棕码（#4a4038）+ 暖米底（#f4f1ea，同浅色的 --bg-card），浅色下与浮框融为一体；
+/* 图片本身就是深棕码（#4a4038）+ 白底，与浮框的米白底（--bg-card）有意区分开；
  * 深色下仍保持浅底深码，不要反色，否则部分扫码软件识别不了。 */
 .qr-img {
   display: block;
