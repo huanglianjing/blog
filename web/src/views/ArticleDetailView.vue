@@ -1075,28 +1075,40 @@ article {
 .body :deep(h5),
 .body :deep(h6) {
   margin: 2em 0 0.5em;
-  font-weight: 700;
   line-height: 1.35;
   scroll-margin-top: 76px;
 }
 
-/* 正文的章节从 h1 开始；各级逐档递减，h1 始终小于文章标题，最低一级与正文同大 */
+/* 正文的章节从 h1 开始，h1 始终小于文章标题。字号与字重一起逐级递减，相邻两级至少有一项不同；
+   h1～h4 在视口 1000px 及以上取最大值，往下随宽度收窄到最小值 */
 .body :deep(h1) {
-  font-size: clamp(1.625rem, 3vw, 1.875rem);
+  font-size: clamp(1.625rem, 3.2vw, 2rem);
+  font-weight: 800;
 }
 
 .body :deep(h2) {
-  font-size: 1.4375rem;
+  font-size: clamp(1.4375rem, 2.7vw, 1.6875rem);
+  font-weight: 700;
 }
 
 .body :deep(h3) {
-  font-size: 1.25rem;
+  font-size: clamp(1.25rem, 2.3vw, 1.4375rem);
+  font-weight: 600;
 }
 
-.body :deep(h4),
-.body :deep(h5),
-.body :deep(h6) {
+.body :deep(h4) {
+  font-size: clamp(1.125rem, 2vw, 1.25rem);
+  font-weight: 600;
+}
+
+.body :deep(h5) {
   font-size: 1.125rem;
+  font-weight: 500;
+}
+
+.body :deep(h6) {
+  font-size: 1rem;
+  font-weight: 500;
 }
 
 /* 正文开头的元素不再叠加上外边距，与 .meta 的间距由后者决定 */
