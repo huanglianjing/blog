@@ -180,7 +180,7 @@ defineExpose({ play })
 }
 
 .bar.zero::before {
-  height: 2px;
+  height: 1px;
   background: var(--art-sand);
   opacity: 1;
 }
